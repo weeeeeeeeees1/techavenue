@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic'
 import { Resend } from 'resend'
 import { createClient } from '@supabase/supabase-js'
 import { compararSeguro } from '@/lib/adminAuth'
-import { construirEmailAdmin, construirEmailCliente } from '@/lib/emailsPedido'
+import { construirEmailAdmin, construirEmailCliente, destinatariosAdmin } from '@/lib/emailsPedido'
 
 export async function POST(request) {
   try {
@@ -81,7 +81,7 @@ export async function POST(request) {
 
     const { error: errorAdmin } = await resend.emails.send({
       from: 'TechAvenue <ventas@techavenuecr.com>',
-      to: 'ventas@techavenuecr.com',
+      to: destinatariosAdmin(),
       subject: `Nuevo pedido ${pedido.numero_orden} — ${pedido.nombre} ${pedido.apellido}`,
       html: construirEmailAdmin(pedidoEmail),
     })

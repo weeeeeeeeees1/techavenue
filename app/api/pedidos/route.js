@@ -4,7 +4,7 @@ import { Resend } from 'resend'
 import { createClient } from '@supabase/supabase-js'
 import { obtenerIp, rateLimit } from '@/lib/security'
 import { generarNumeroOrden, validarDatosPedido } from '@/lib/pedidos'
-import { construirEmailAdmin, construirEmailCliente } from '@/lib/emailsPedido'
+import { construirEmailAdmin, construirEmailCliente, destinatariosAdmin } from '@/lib/emailsPedido'
 
 export async function POST(request) {
   try {
@@ -61,7 +61,7 @@ export async function POST(request) {
     } else {
       const { error: errorAdmin } = await resend.emails.send({
         from: 'TechAvenue <ventas@techavenuecr.com>',
-        to: 'ventas@techavenuecr.com',
+        to: destinatariosAdmin(),
         subject: `Nuevo pedido ${numeroOrden} — ${nombre} ${apellido}`,
         html: construirEmailAdmin(pedido),
       })
