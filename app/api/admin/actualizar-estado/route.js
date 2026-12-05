@@ -28,9 +28,10 @@ export async function POST(request) {
       .from('pedidos')
       .update(camposPermitidos)
       .eq('id', id)
-    if (error) return Response.json({ success: false, error: error.message }, { status: 500 })
+    if (error) { console.error('actualizar-estado DB:', error.message); return Response.json({ success: false, error: 'No se pudo actualizar el pedido.' }, { status: 500 }) }
     return Response.json({ success: true })
   } catch (error) {
-    return Response.json({ success: false, error: error.message }, { status: 500 })
+    console.error('actualizar-estado:', error)
+    return Response.json({ success: false, error: 'Error en la solicitud.' }, { status: 500 })
   }
 }
