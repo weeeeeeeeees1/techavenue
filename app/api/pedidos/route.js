@@ -4,6 +4,7 @@ import { Resend } from 'resend'
 import { createClient } from '@supabase/supabase-js'
 import { obtenerIp, rateLimit } from '@/lib/security'
 import { generarNumeroOrden, validarDatosPedido } from '@/lib/pedidos'
+import { recalcularPedido } from '@/lib/productos'
 import { construirEmailAdmin, construirEmailCliente, destinatariosAdmin } from '@/lib/emailsPedido'
 
 export async function POST(request) {
@@ -14,7 +15,7 @@ export async function POST(request) {
     }
 
     const body = await request.json()
-    const { nombre, apellido, provincia, canton, direccion, telefono, correo, notas, productos, total } = body
+    const { nombre, apellido, provincia, canton, direccion, telefono, correo, notas, productos } = body
     const metodoPago = 'anticipado'
 
     const errorValidacion = validarDatosPedido(body)
@@ -24,6 +25,15 @@ export async function POST(request) {
     if (!rateLimit(`pedidos-correo:${correo.toLowerCase()}`, { limite: 5, ventanaMs: 60 * 60 * 1000 })) {
       return Response.json({ success: false, error: 'Ya se enviaron varios pedidos a este correo. Intenta más tarde.' }, { status: 429 })
     }
+
+    // Precios y total se recalculan en el servidor contra productos_catalogo; nunca se confía
+    // en el "precio"/"total" que manda el navegador (manipulable). Esto también es lo que se
+    // muestra en el correo con los datos de transferencia, así que el monto siempre es el real.
+    const recalculo = await recalcularPedido(productos)
+    if (!recalculo.ok) {
+      return Response.json({ success: false, error: recalculo.error }, { status: 400 })
+    }
+    const { productos: productosReales, total } = recalculo
 
     const numeroOrden = generarNumeroOrden()
 
@@ -43,7 +53,7 @@ export async function POST(request) {
       telefono,
       correo,
       notas,
-      productos,
+      productos: productosReales,
       total,
       metodo_pago: metodoPago,
       estado: 'recibido',
@@ -51,10 +61,10 @@ export async function POST(request) {
 
     if (supabaseError) {
       console.error('SUPABASE ERROR:', supabaseError)
-      return Response.json({ success: false, error: supabaseError.message }, { status: 500 })
+      return Response.json({ success: false, error: 'No se pudo procesar el pedido. Intenta de nuevo.' }, { status: 500 })
     }
 
-    const pedido = { numeroOrden, nombre, apellido, provincia, canton, direccion, telefono, correo, notas, productos, total, metodoPago }
+    const pedido = { numeroOrden, nombre, apellido, provincia, canton, direccion, telefono, correo, notas, productos: productosReales, total, metodoPago }
 
     if (!process.env.RESEND_API_KEY) {
       console.error('PEDIDOS: RESEND_API_KEY no está configurada — pedido', numeroOrden, 'se guardó pero no se enviaron correos')

@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic'
 import { createClient } from '@supabase/supabase-js'
 import { obtenerIp, rateLimit } from '@/lib/security'
 import { generarNumeroOrden, validarDatosPedido } from '@/lib/pedidos'
+import { recalcularPedido } from '@/lib/productos'
 import { crearSesionCheckout } from '@/lib/onvo'
 
 export async function POST(request) {
@@ -27,12 +28,14 @@ export async function POST(request) {
       return Response.json({ success: false, error: 'Ya se enviaron varios pedidos a este correo. Intenta más tarde.' }, { status: 429 })
     }
 
-    // El total que se cobra sale de los productos, no del campo "total" que mandó el cliente
-    // (ese se puede manipular desde el navegador; el pago en sí es la fuente de verdad acá).
-    const total = productos.reduce((acc, p) => acc + p.precio * p.cantidad, 0)
-    if (total <= 0) {
-      return Response.json({ success: false, error: 'Total inválido' }, { status: 400 })
+    // Precios y total se recalculan en el servidor contra productos_catalogo: el carrito del
+    // cliente solo elige qué productos y cuántas unidades, nunca el precio (el campo "precio"
+    // que manda el navegador se puede manipular desde DevTools). El cobro sale de esto.
+    const recalculo = await recalcularPedido(productos)
+    if (!recalculo.ok) {
+      return Response.json({ success: false, error: recalculo.error }, { status: 400 })
     }
+    const { productos: productosReales, total } = recalculo
 
     const numeroOrden = generarNumeroOrden()
     const supabase = createClient(
@@ -50,7 +53,7 @@ export async function POST(request) {
       telefono,
       correo,
       notas,
-      productos,
+      productos: productosReales,
       total,
       metodo_pago: 'onvo',
       estado: 'pendiente_pago',
@@ -58,14 +61,14 @@ export async function POST(request) {
 
     if (supabaseError) {
       console.error('SUPABASE ERROR:', supabaseError)
-      return Response.json({ success: false, error: supabaseError.message }, { status: 500 })
+      return Response.json({ success: false, error: 'No se pudo procesar el pedido. Intenta de nuevo.' }, { status: 500 })
     }
 
     const origin = new URL(request.url).origin
     let sesion
     try {
       sesion = await crearSesionCheckout({
-        lineItems: productos.map(p => ({
+        lineItems: productosReales.map(p => ({
           quantity: p.cantidad,
           unitAmount: Math.round(p.precio * 100),
           currency: 'CRC',
