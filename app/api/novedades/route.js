@@ -23,10 +23,11 @@ export async function POST(request) {
     const { sku } = await request.json()
     if (!sku || typeof sku !== 'string') return Response.json({ success: false, error: 'SKU inválido' }, { status: 400 })
     const { error } = await supabase.from('novedades').insert({ sku: sku.trim() })
-    if (error) return Response.json({ success: false, error: error.message }, { status: 500 })
+    if (error) { console.error('novedades DB:', error.message); return Response.json({ success: false, error: 'No se pudo completar la operación.' }, { status: 500 }) }
     return Response.json({ success: true })
   } catch (error) {
-    return Response.json({ success: false, error: error.message }, { status: 500 })
+    console.error('novedades:', error)
+    return Response.json({ success: false, error: 'Error en la solicitud.' }, { status: 500 })
   }
 }
 
@@ -37,9 +38,10 @@ export async function DELETE(request) {
     const { id } = await request.json()
     if (!id) return Response.json({ success: false, error: 'ID requerido' }, { status: 400 })
     const { error } = await supabase.from('novedades').delete().eq('id', id)
-    if (error) return Response.json({ success: false, error: error.message }, { status: 500 })
+    if (error) { console.error('novedades DB:', error.message); return Response.json({ success: false, error: 'No se pudo completar la operación.' }, { status: 500 }) }
     return Response.json({ success: true })
   } catch (error) {
-    return Response.json({ success: false, error: error.message }, { status: 500 })
+    console.error('novedades:', error)
+    return Response.json({ success: false, error: 'Error en la solicitud.' }, { status: 500 })
   }
 }
