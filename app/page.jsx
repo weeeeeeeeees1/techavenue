@@ -4,6 +4,10 @@ import HeroCinematic from '@/components/HeroCinematic'
 import Link from 'next/link'
 import { getFeaturedSkus, getProductosPorSkus } from '@/lib/productos'
 
+// ISR: se regenera en segundo plano como máximo cada 5 min en vez de renderizar
+// en cada request (antes el layout raíz forzaba todo el sitio a dynamic).
+export const revalidate = 300
+
 export default async function HomePage() {
   const skus = await getFeaturedSkus('destacados')
   const mapa = await getProductosPorSkus(skus)

@@ -8,6 +8,8 @@ export const metadata = {
   alternates: { canonical: '/destacados' },
 }
 
+export const revalidate = 300
+
 export default async function DestacadosPage() {
   const skus = await getFeaturedSkus('destacados')
   const map = await getProductosPorSkus(skus)

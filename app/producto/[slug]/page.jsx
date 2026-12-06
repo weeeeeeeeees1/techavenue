@@ -6,6 +6,12 @@ import { descripcionAuto } from '@/lib/descripcion'
 import ProductCard from '@/components/ProductCard'
 import AgregarAlCarrito from './AgregarAlCarrito'
 
+// ISR sin generateStaticParams: cada producto se renderiza bajo demanda en la
+// primera visita y queda cacheado, revalidando como máximo cada 5 min. Con ~11.5k
+// productos esto evita prebuildearlos todos y, a la vez, deja de renderizar en
+// cada request. El precio real igual se recalcula en el servidor al checkout.
+export const revalidate = 300
+
 const CATEGORIA_LABEL = {
   'componentes':            'Componentes',
   'perifericos':            'Periféricos',

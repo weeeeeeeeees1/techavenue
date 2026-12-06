@@ -8,6 +8,8 @@ export const metadata = {
   alternates: { canonical: '/promociones' },
 }
 
+export const revalidate = 300
+
 export default async function PromocionesPage() {
   // La página combina dos fuentes y deduplica por id:
   //  1) Lo que el admin agrega a mano (tabla "promociones", en su orden).

@@ -4,8 +4,6 @@ import Providers from '../components/Providers'
 import { Suspense } from 'react'
 import { Analytics } from '@vercel/analytics/next'
 
-export const dynamic = 'force-dynamic'
-
 export const metadata = {
   metadataBase: new URL('https://techavenuecr.com'),
   title: {
