@@ -145,7 +145,7 @@ export default function CatalogDrawer({ open, onClose, onSearchOpen }) {
 
         <div className="catalog-header">
           <Link href="/" onClick={onClose} style={{ display: 'flex', alignItems: 'center' }}>
-            <img src="/TITULO.AMARILLO.NEGRO.png" alt="TechAvenue" style={{ height: 40 }} />
+            <img src="/TITULO.AMARILLO.NEGRO.png" alt="TechAvenue" loading="lazy" decoding="async" style={{ height: 40 }} />
           </Link>
           <button className="catalog-close" aria-label="Cerrar" onClick={onClose}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">

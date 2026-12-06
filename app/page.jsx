@@ -53,7 +53,7 @@ export default async function HomePage() {
                 { src: '/images/marcas/kingston-logo-2.png',                 alt: 'Kingston' },
                 { src: '/images/marcas/evga-logo-black-and-white.png',       alt: 'EVGA' },
               ].map(b => (
-                <img key={b.alt} src={b.src} alt={b.alt} style={{ width: 90, height: 30, objectFit: 'contain', flexShrink: 0 }} />
+                <img key={b.alt} src={b.src} alt={b.alt} decoding="async" style={{ width: 90, height: 30, objectFit: 'contain', flexShrink: 0 }} />
               ))}
             </div>
           ))}
@@ -89,7 +89,7 @@ export default async function HomePage() {
         <div className="footer-top">
           <div className="footer-brand">
             <Link href="/" style={{ display: 'inline-flex', marginBottom: 14 }}>
-              <img src="/TITULO.AMARILLO.NEGRO.png" alt="TechAvenue" style={{ height: 44 }} />
+              <img src="/TITULO.AMARILLO.NEGRO.png" alt="TechAvenue" loading="lazy" decoding="async" style={{ height: 44 }} />
             </Link>
             <p className="footer-desc">Tu tienda de confianza para componentes y periféricos de PC. Stock real, precios directos, garantía oficial.</p>
             <div className="footer-social">
