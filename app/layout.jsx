@@ -23,8 +23,6 @@ const barlowCondensed = Barlow_Condensed({
   variable: '--font-barlow-condensed',
 })
 
-export const dynamic = 'force-dynamic'
-
 export const metadata = {
   metadataBase: new URL('https://techavenuecr.com'),
   title: {

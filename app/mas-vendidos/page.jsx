@@ -8,6 +8,8 @@ export const metadata = {
   alternates: { canonical: '/mas-vendidos' },
 }
 
+export const revalidate = 300
+
 export default async function MasVendidosPage() {
   const ranking = await getMasVendidos(24)
   const map = await getProductosPorSkus(ranking.map(r => r.sku))
