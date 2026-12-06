@@ -11,8 +11,10 @@
   --gray-400: #b0b0b0;
   --gray-600: #6b6b6b;
   --gray-800: #2a2a2a;
-  --font-display: 'Barlow Condensed', sans-serif;
-  --font-body: 'Barlow', sans-serif;
+  /* next/font define --font-barlow-condensed / --font-barlow en <html> (layout.jsx)
+     e incluye su propia fuente de fallback; dejamos sans-serif como última red. */
+  --font-display: var(--font-barlow-condensed), 'Barlow Condensed', sans-serif;
+  --font-body: var(--font-barlow), 'Barlow', sans-serif;
 }
 
 /* `clip` (not `hidden`) prevents sideways scroll WITHOUT turning the page into

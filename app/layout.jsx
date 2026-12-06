@@ -3,6 +3,25 @@ import Navbar from '../components/Navbar'
 import Providers from '../components/Providers'
 import { Suspense } from 'react'
 import { Analytics } from '@vercel/analytics/next'
+import { Barlow, Barlow_Condensed } from 'next/font/google'
+
+// Fuentes auto-hospedadas por next/font: se descargan en build y se sirven con
+// el resto de assets estáticos (sin requests a Google en el navegador, sin
+// layout shift). Exponen variables CSS que globals.css consume vía
+// --font-body / --font-display.
+const barlow = Barlow({
+  subsets: ['latin'],
+  weight: ['300', '400', '500', '600'],
+  display: 'swap',
+  variable: '--font-barlow',
+})
+
+const barlowCondensed = Barlow_Condensed({
+  subsets: ['latin'],
+  weight: ['400', '600', '700', '800'],
+  display: 'swap',
+  variable: '--font-barlow-condensed',
+})
 
 export const dynamic = 'force-dynamic'
 
@@ -39,14 +58,7 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="es">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@300;400;500;600&display=swap"
-          rel="stylesheet"
-        />
-      </head>
+    <html lang="es" className={`${barlow.variable} ${barlowCondensed.variable}`}>
       <body>
         <Providers>
           <Suspense fallback={null}>
