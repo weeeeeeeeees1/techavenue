@@ -50,7 +50,7 @@ export default function Navbar() {
         <a href="https://wa.me/50663409795" target="_blank" rel="noreferrer">Contactar por WhatsApp →</a>
       </div>
 
-      <nav className={transparent ? 'nav-transparent' : undefined}>
+      <nav className={`site-nav${transparent ? ' nav-transparent' : ''}`}>
         <div className="nav-inner">
           <Link href="/" className="logo" style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
             <img
