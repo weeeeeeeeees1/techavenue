@@ -7,8 +7,17 @@ export function CartProvider({ children }) {
   const [items, setItems] = useState([])
 
   useEffect(() => {
-    const guardado = localStorage.getItem('carrito')
-    if (guardado) setItems(JSON.parse(guardado))
+    try {
+      const guardado = localStorage.getItem('carrito')
+      if (guardado) {
+        const parsed = JSON.parse(guardado)
+        if (Array.isArray(parsed)) setItems(parsed)
+      }
+    } catch {
+      // localStorage corrupto o JSON inválido: no debe tumbar toda la app.
+      // Descartamos el carrito guardado y seguimos con uno vacío.
+      try { localStorage.removeItem('carrito') } catch {}
+    }
   }, [])
 
   useEffect(() => {
