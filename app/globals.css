@@ -64,7 +64,10 @@ button { cursor: pointer; font-family: var(--font-body); border: none; backgroun
 .announce.announce-over-hero span { color: rgba(255, 255, 255, 0.5); }
 
 /* ── NAVBAR ── */
-nav {
+/* Scoped a .site-nav (el <nav> del Navbar): si se deja como `nav {}` global,
+   atrapa también otros <nav> semánticos como el breadcrumb de categoría y los
+   vuelve una barra blanca sticky encima del navbar. */
+.site-nav {
   position: sticky;
   top: 0;
   z-index: 100;
@@ -756,7 +759,7 @@ nav {
 }
 
 /* ── TRANSPARENT NAV OVER HERO (homepage, top of scroll) ── */
-nav { transition: background-color 0.3s ease, border-color 0.3s ease; }
+.site-nav { transition: background-color 0.3s ease, border-color 0.3s ease; }
 nav.nav-transparent {
   background: transparent;
   border-bottom-color: transparent;
