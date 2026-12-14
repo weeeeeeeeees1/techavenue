@@ -10,9 +10,12 @@ export async function GET(request) {
     process.env.NEXT_PUBLIC_SUPABASE_URL,
     process.env.SUPABASE_SECRET_KEY
   )
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('pedidos')
     .select('*')
     .order('created_at', { ascending: false })
-  return Response.json({ pedidos: data || [] })
+  if (error || !Array.isArray(data)) {
+    return Response.json({ error: 'No se pudieron cargar los pedidos.' }, { status: 503 })
+  }
+  return Response.json({ pedidos: data }, { headers: { 'Cache-Control': 'private, no-store' } })
 }
