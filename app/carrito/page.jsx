@@ -31,9 +31,9 @@ export default function CarritoPage() {
               <div style={{ fontSize: 12, color: 'var(--gray-400)', marginBottom: 10 }}>{p.marca}{p.spec ? ` · ${p.spec}` : ''}</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <div style={{ display: 'flex', alignItems: 'center', border: '1px solid var(--gray-200)', borderRadius: 6, overflow: 'hidden' }}>
-                  <button onClick={() => cambiarCantidad(p.id, -1)} style={{ width: 30, height: 30, background: 'none', border: 'none', cursor: 'pointer', fontSize: 16, color: 'var(--gray-600)' }}>−</button>
+                  <button aria-label="Disminuir cantidad" disabled={p.cantidad <= 1} onClick={() => cambiarCantidad(p.id, -1)} style={{ width: 30, height: 30, background: 'none', border: 'none', cursor: 'pointer', fontSize: 16, color: 'var(--gray-600)' }}>−</button>
                   <span style={{ width: 30, textAlign: 'center', fontSize: 13, fontWeight: 600 }}>{p.cantidad}</span>
-                  <button onClick={() => cambiarCantidad(p.id, 1)} style={{ width: 30, height: 30, background: 'none', border: 'none', cursor: 'pointer', fontSize: 16, color: 'var(--gray-600)' }}>+</button>
+                  <button aria-label="Aumentar cantidad" disabled={p.cantidad >= p.stock} onClick={() => cambiarCantidad(p.id, 1)} style={{ width: 30, height: 30, background: 'none', border: 'none', cursor: 'pointer', fontSize: 16, color: 'var(--gray-600)' }}>+</button>
                 </div>
                 <button onClick={() => eliminar(p.id)} style={{ fontSize: 12, color: 'var(--gray-400)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>Eliminar</button>
               </div>

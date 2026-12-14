@@ -32,9 +32,14 @@ export default function EstadoPedidoPage() {
     }
     setCargando(true); setError(null); setPedido(null)
     try {
-      const res  = await fetch('/api/estado-pedido?orden=' + encodeURIComponent(numero.trim()) + '&email=' + encodeURIComponent(correo.trim()))
+      const res = await fetch('/api/estado-pedido', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orden: numero.trim(), email: correo.trim() }),
+      })
       const data = await res.json()
-      if (data.pedido) setPedido(data.pedido)
+      if (!res.ok) setError(data.error || 'No se pudo consultar el pedido. Intentá más tarde.')
+      else if (data.pedido) setPedido(data.pedido)
       else setError('No encontramos un pedido con ese número y correo. Verificá que ambos sean correctos.')
     } catch {
       setError('Hubo un error al buscar tu pedido. Intentá de nuevo.')

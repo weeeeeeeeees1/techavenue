@@ -29,15 +29,16 @@ export async function POST(request) {
     // Precios y total se recalculan en el servidor contra productos_catalogo; nunca se confía
     // en el "precio"/"total" que manda el navegador (manipulable). Esto también es lo que se
     // muestra en el correo con los datos de transferencia, así que el monto siempre es el real.
-    const recalculo = await recalcularPedido(productos)
+    const recalculo = await recalcularPedido(productos, body.total)
     if (!recalculo.ok) {
-      return Response.json({ success: false, error: recalculo.error }, { status: 400 })
+      return Response.json({
+        success: false, error: recalculo.error, actualizados: recalculo.actualizados,
+      }, { status: recalculo.actualizados ? 409 : 400 })
     }
     const { productos: productosReales, total } = recalculo
 
     const numeroOrden = generarNumeroOrden()
 
-    const resend = new Resend(process.env.RESEND_API_KEY)
     const supabase = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL,
       process.env.SUPABASE_SECRET_KEY
@@ -60,7 +61,7 @@ export async function POST(request) {
     })
 
     if (supabaseError) {
-      console.error('SUPABASE ERROR:', supabaseError)
+      console.error('PEDIDOS: fallo al guardar', supabaseError.code)
       return Response.json({ success: false, error: 'No se pudo procesar el pedido. Intenta de nuevo.' }, { status: 500 })
     }
 
@@ -69,24 +70,30 @@ export async function POST(request) {
     if (!process.env.RESEND_API_KEY) {
       console.error('PEDIDOS: RESEND_API_KEY no está configurada — pedido', numeroOrden, 'se guardó pero no se enviaron correos')
     } else {
-      const { error: errorAdmin } = await resend.emails.send({
-        from: 'TechAvenue <ventas@techavenuecr.com>',
-        to: destinatariosAdmin(),
-        subject: `Nuevo pedido ${numeroOrden} — ${nombre} ${apellido}`,
-        html: construirEmailAdmin(pedido),
-      })
-      if (errorAdmin) console.error('PEDIDOS: Resend falló (admin) para', numeroOrden, errorAdmin)
+      try {
+        const resend = new Resend(process.env.RESEND_API_KEY)
+        const { error: errorAdmin } = await resend.emails.send({
+          from: 'TechAvenue <ventas@techavenuecr.com>',
+          to: destinatariosAdmin(),
+          subject: `Nuevo pedido ${numeroOrden} — ${nombre} ${apellido}`,
+          html: construirEmailAdmin(pedido),
+        })
+        if (errorAdmin) console.error('PEDIDOS: Resend falló (admin) para', numeroOrden)
 
-      const { error: errorCliente } = await resend.emails.send({
-        from: 'TechAvenue <ventas@techavenuecr.com>',
-        to: correo,
-        subject: `Confirmacion de tu pedido ${numeroOrden} — TechAvenue`,
-        html: construirEmailCliente(pedido),
-      })
-      if (errorCliente) console.error('PEDIDOS: Resend falló (cliente) para', numeroOrden, '->', correo, errorCliente)
+        const { error: errorCliente } = await resend.emails.send({
+          from: 'TechAvenue <ventas@techavenuecr.com>',
+          to: correo,
+          subject: `Confirmacion de tu pedido ${numeroOrden} — TechAvenue`,
+          html: construirEmailCliente(pedido),
+        })
+        if (errorCliente) console.error('PEDIDOS: Resend falló (cliente) para', numeroOrden)
+      } catch {
+        // El pedido ya existe. Un fallo del correo no debe provocar otro pedido.
+        console.error('PEDIDOS: error enviando notificaciones para', numeroOrden)
+      }
     }
 
-    return Response.json({ success: true, numeroOrden })
+    return Response.json({ success: true, numeroOrden, total })
   } catch (error) {
     console.error(error)
     return Response.json({ success: false, error: 'Error al procesar el pedido' }, { status: 500 })

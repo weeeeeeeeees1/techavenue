@@ -6,7 +6,9 @@ import { useToast } from '@/components/Toast'
 // Isla cliente: el único trozo interactivo de la página de producto (el resto se
 // renderiza en el servidor). Recibe el producto ya cargado como prop.
 export default function AgregarAlCarrito({ producto }) {
-  const { agregar } = useCarrito()
+  const { agregar, items } = useCarrito()
+  const cantidad = items.find(item => item.id === producto.id)?.cantidad ?? 0
+  const limite = cantidad >= producto.stock
   const { mostrar } = useToast()
   const [agregado, setAgregado] = useState(false)
 
@@ -20,12 +22,12 @@ export default function AgregarAlCarrito({ producto }) {
   return (
     <button
       onClick={handleAgregar}
-      disabled={producto.stock === 0 || agregado}
+      disabled={limite || agregado}
       className="store-action full"
       data-added={agregado}
       style={{ marginBottom: 12 }}
     >
-      {agregado ? '+ Agregado al carrito' : producto.stock === 0 ? 'Agotado' : 'Agregar al carrito'}
+      {agregado ? '+ Agregado al carrito' : producto.stock <= 0 ? 'Agotado' : limite ? 'Máximo disponible en el carrito' : 'Agregar al carrito'}
     </button>
   )
 }

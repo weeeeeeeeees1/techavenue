@@ -22,7 +22,7 @@ export async function POST(request) {
 
     const numeroOrden = data?.metadata?.numeroOrden
     if (!numeroOrden) {
-      console.error('ONVO WEBHOOK: checkout-session.succeeded sin metadata.numeroOrden', data)
+      console.error('ONVO WEBHOOK: checkout-session.succeeded sin metadata.numeroOrden')
       return Response.json({ recibido: true })
     }
 
@@ -38,24 +38,31 @@ export async function POST(request) {
       .single()
 
     if (buscarError || !pedido) {
-      console.error('ONVO WEBHOOK: pedido no encontrado', numeroOrden, buscarError)
-      return Response.json({ recibido: true })
+      console.error('ONVO WEBHOOK: no se pudo consultar el pedido')
+      return Response.json({ error: 'Pedido no disponible' }, { status: 503 })
     }
 
     // Idempotente: si ya se procesó (webhook duplicado/reintento de ONVO), no reenviar correos.
-    if (pedido.estado !== 'pendiente_pago') {
+    if (pedido.metodo_pago !== 'onvo' || pedido.estado !== 'pendiente_pago') {
       return Response.json({ recibido: true })
     }
 
-    const { error: actualizarError } = await supabase
+    const { data: actualizado, error: actualizarError } = await supabase
       .from('pedidos')
       .update({ estado: 'pago_verificado' })
       .eq('numero_orden', numeroOrden)
+      .eq('metodo_pago', 'onvo')
+      .eq('estado', 'pendiente_pago')
+      .select('numero_orden')
+      .maybeSingle()
 
     if (actualizarError) {
       console.error('ONVO WEBHOOK: error actualizando estado', actualizarError)
       return Response.json({ error: 'Error al actualizar el pedido' }, { status: 500 })
     }
+
+    // Solo la entrega que cambió el estado envía las notificaciones.
+    if (!actualizado) return Response.json({ recibido: true })
 
     if (!process.env.RESEND_API_KEY) {
       console.error('ONVO WEBHOOK: RESEND_API_KEY no está configurada — pedido', pedido.numero_orden, 'quedó pago_verificado pero no se enviaron correos')
@@ -85,7 +92,7 @@ export async function POST(request) {
       subject: `Nuevo pedido ${pedido.numero_orden} — ${pedido.nombre} ${pedido.apellido}`,
       html: construirEmailAdmin(pedidoEmail),
     })
-    if (errorAdmin) console.error('ONVO WEBHOOK: Resend falló (admin) para', pedido.numero_orden, errorAdmin)
+    if (errorAdmin) console.error('ONVO WEBHOOK: Resend falló (admin) para', pedido.numero_orden)
 
     const { error: errorCliente } = await resend.emails.send({
       from: 'TechAvenue <ventas@techavenuecr.com>',
@@ -93,7 +100,7 @@ export async function POST(request) {
       subject: `Confirmacion de tu pedido ${pedido.numero_orden} — TechAvenue`,
       html: construirEmailCliente(pedidoEmail),
     })
-    if (errorCliente) console.error('ONVO WEBHOOK: Resend falló (cliente) para', pedido.numero_orden, '->', pedido.correo, errorCliente)
+    if (errorCliente) console.error('ONVO WEBHOOK: Resend falló (cliente) para', pedido.numero_orden)
 
     if (!errorAdmin && !errorCliente) {
       console.log('ONVO WEBHOOK: correos enviados OK para', pedido.numero_orden)
