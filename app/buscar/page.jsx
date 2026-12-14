@@ -37,8 +37,6 @@ export default async function BuscarPage({ searchParams }) {
   const paginas = Math.max(1, Math.ceil(total / PER_PAGE))
   const linkPagina = (n) => `/buscar?q=${encodeURIComponent(query)}${n > 1 ? `&page=${n}` : ''}`
 
-  const btn = { padding: '10px 18px', borderRadius: 8, border: '1.5px solid var(--gray-200)', background: 'var(--white)', fontWeight: 600, fontSize: 14, textDecoration: 'none', color: 'var(--black)' }
-  const btnOff = { ...btn, color: 'var(--gray-300)', cursor: 'not-allowed' }
 
   return (
     <div style={{ maxWidth: 1100, margin: '0 auto', padding: '56px clamp(16px, 4vw, 32px) 96px' }}>
@@ -68,10 +66,10 @@ export default async function BuscarPage({ searchParams }) {
               {productos.map(p => <ProductCard key={p.id} p={p} />)}
             </div>
             {paginas > 1 && (
-              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 16, marginTop: 40 }}>
-                {page > 1 ? <Link href={linkPagina(page - 1)} style={btn}>← Anterior</Link> : <span style={btnOff}>← Anterior</span>}
+              <div className="store-pagination">
+                {page > 1 ? <Link href={linkPagina(page - 1)} className="store-action back">Anterior</Link> : <span className="store-action back" aria-disabled="true">Anterior</span>}
                 <span style={{ fontSize: 13, color: 'var(--gray-600)' }}>Página {page} de {paginas}</span>
-                {page < paginas ? <Link href={linkPagina(page + 1)} style={btn}>Siguiente →</Link> : <span style={btnOff}>Siguiente →</span>}
+                {page < paginas ? <Link href={linkPagina(page + 1)} className="store-action">Siguiente</Link> : <span className="store-action" aria-disabled="true">Siguiente</span>}
               </div>
             )}
           </div>

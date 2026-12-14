@@ -3,24 +3,12 @@ import Navbar from '../components/Navbar'
 import Providers from '../components/Providers'
 import { Suspense } from 'react'
 import { Analytics } from '@vercel/analytics/next'
-import { Barlow, Barlow_Condensed } from 'next/font/google'
+import { Manrope } from 'next/font/google'
 
-// Fuentes auto-hospedadas por next/font: se descargan en build y se sirven con
-// el resto de assets estáticos (sin requests a Google en el navegador, sin
-// layout shift). Exponen variables CSS que globals.css consume vía
-// --font-body / --font-display.
-const barlow = Barlow({
+const manrope = Manrope({
   subsets: ['latin'],
-  weight: ['300', '400', '500', '600'],
   display: 'swap',
-  variable: '--font-barlow',
-})
-
-const barlowCondensed = Barlow_Condensed({
-  subsets: ['latin'],
-  weight: ['400', '600', '700', '800'],
-  display: 'swap',
-  variable: '--font-barlow-condensed',
+  variable: '--font-manrope',
 })
 
 export const metadata = {
@@ -56,7 +44,7 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="es" className={`${barlow.variable} ${barlowCondensed.variable}`}>
+    <html lang="es" className={manrope.variable}>
       <body>
         <Providers>
           <Suspense fallback={null}>

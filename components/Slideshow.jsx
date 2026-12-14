@@ -28,7 +28,7 @@ export default function Slideshow({ slides = [] }) {
             <div className="section-label">Selección</div>
             <div className="section-title">Productos destacados</div>
           </div>
-          <a href="/productos" className="section-link">Ver todos →</a>
+          <a href="/productos" className="store-action">Ver todos</a>
         </div>
         <div style={{ padding: '64px 0', textAlign: 'center', color: 'var(--gray-400)', fontSize: 14 }}>
           Los productos destacados aparecerán aquí pronto.
@@ -45,7 +45,7 @@ export default function Slideshow({ slides = [] }) {
             <div className="section-label">Selección</div>
             <div className="section-title">Productos destacados</div>
           </div>
-          <a href="/productos" className="section-link">Ver todos →</a>
+          <a href="/productos" className="store-action">Ver todos</a>
         </div>
 
         <div className="products-slideshow" onMouseEnter={stopAuto} onMouseLeave={startAuto}>
@@ -63,7 +63,7 @@ export default function Slideshow({ slides = [] }) {
                     <div className="slide-price-row">
                       <span className="slide-price">₡{s.precio?.toLocaleString('es-CR')}</span>
                       {s.precio_original && <span className="slide-price-old">₡{s.precio_original?.toLocaleString('es-CR')}</span>}
-                      <button className="slide-add-btn">Agregar al carrito</button>
+                      <button className="store-action slide-add-btn">Agregar al carrito</button>
                     </div>
                   </div>
                 </div>

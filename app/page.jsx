@@ -17,16 +17,7 @@ export default async function HomePage() {
     <>
       <HeroCinematic />
 
-      <section className="categories-section">
-        <div className="section-header">
-          <div>
-            <div className="section-label">Explorar</div>
-            <div className="section-title">Categorías</div>
-          </div>
-          <Link href="/productos" className="section-link">Ver todo el catálogo →</Link>
-        </div>
-        <CategoriesGrid />
-      </section>
+      <CategoriesGrid />
 
       <Slideshow slides={slides} />
 
@@ -37,7 +28,7 @@ export default async function HomePage() {
               <div className="banner-text">Armá tu PC<br />con nosotros.</div>
               <p className="banner-sub">Todos los componentes en un solo lugar. Stock real, garantía oficial, soporte técnico.</p>
             </div>
-            <a href="https://techavenuecr.com/productos" className="btn-white">Ver catálogo completo →</a>
+            <a href="https://techavenuecr.com/productos" className="store-action">Ver catálogo completo</a>
           </div>
         </div>
       </div>

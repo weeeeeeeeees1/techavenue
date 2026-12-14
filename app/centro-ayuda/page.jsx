@@ -99,16 +99,7 @@ export default function CentroAyudaPage() {
         <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.5)', marginBottom: 20 }}>
           Nuestro equipo está listo para ayudarte.
         </p>
-        <a href="https://wa.me/50663409795" target="_blank" rel="noreferrer" style={{
-          display: 'inline-block',
-          background: '#25D366',
-          color: '#fff',
-          padding: '12px 24px',
-          borderRadius: 6,
-          fontWeight: 600,
-          fontSize: 14,
-          textDecoration: 'none',
-        }}>
+        <a href="https://wa.me/50663409795" target="_blank" rel="noreferrer" className="store-action">
           Contactar por WhatsApp
         </a>
       </div>

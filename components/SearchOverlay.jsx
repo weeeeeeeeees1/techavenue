@@ -58,7 +58,7 @@ export default function SearchOverlay({ open, onClose }) {
           <span style={{ color: '#F9BE16' }}>buscando?</span>
         </div>
 
-        <div style={{ position: 'relative', display: 'flex', gap: 10 }}>
+        <div className="store-search" style={{ position: 'relative' }}>
           <div style={{ position: 'relative', flex: 1 }}>
             <svg style={{ position: 'absolute', left: 20, top: '50%', transform: 'translateY(-50%)', color: 'rgba(255,255,255,0.4)', pointerEvents: 'none' }}
               width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -82,18 +82,9 @@ export default function SearchOverlay({ open, onClose }) {
           </div>
           <button
             onClick={() => navSearch(inputRef.current?.value || '')}
-            style={{
-              background: '#F9BE16', color: '#0d0d0d',
-              border: 'none', borderRadius: 8,
-              padding: '0 24px', fontSize: 14, fontWeight: 700,
-              cursor: 'pointer', fontFamily: 'var(--font-body)',
-              whiteSpace: 'nowrap', flexShrink: 0,
-              transition: 'opacity 0.15s',
-            }}
-            onMouseOver={(e) => e.currentTarget.style.opacity = '0.85'}
-            onMouseOut={(e) => e.currentTarget.style.opacity = '1'}
+            className="store-action"
           >
-            Buscar →
+            Buscar
           </button>
         </div>
 
@@ -126,7 +117,7 @@ export default function SearchOverlay({ open, onClose }) {
         </div>
 
         <div style={{ marginTop: 20, fontSize: 12, color: 'rgba(255,255,255,0.25)', textAlign: 'center' }}>
-          Presioná <kbd style={{ background: 'rgba(255,255,255,0.1)', padding: '2px 6px', borderRadius: 3, fontFamily: 'monospace' }}>ESC</kbd> para cerrar
+          Presioná <kbd style={{ background: 'rgba(255,255,255,0.1)', padding: '2px 6px', borderRadius: 3, fontFamily: 'inherit' }}>ESC</kbd> para cerrar
         </div>
       </div>
     </div>

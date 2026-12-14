@@ -257,7 +257,7 @@ export default function CategoryView({ categoria, nombreCategoria, productos, to
                   : 'Estamos preparando el catálogo. Volvé pronto.'}
               </div>
               {hayFiltrosActivos && (
-                <button onClick={limpiar} style={{ background: 'var(--black)', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 24px', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
+                <button onClick={limpiar} className="store-action">
                   Limpiar filtros
                 </button>
               )}
@@ -297,15 +297,15 @@ export default function CategoryView({ categoria, nombreCategoria, productos, to
               </div>
 
               {paginas > 1 && (
-                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 16, marginTop: 40 }}>
+                <div className="store-pagination">
                   <button onClick={() => irAPagina(page - 1)} disabled={page <= 1}
-                    style={{ padding: '10px 18px', borderRadius: 8, border: '1.5px solid var(--gray-200)', background: 'var(--white)', fontWeight: 600, fontSize: 14, cursor: page <= 1 ? 'not-allowed' : 'pointer', color: page <= 1 ? 'var(--gray-300)' : 'var(--black)' }}>
-                    ← Anterior
+                    className="store-action back">
+                    Anterior
                   </button>
                   <span style={{ fontSize: 13, color: 'var(--gray-600)' }}>Página {page} de {paginas}</span>
                   <button onClick={() => irAPagina(page + 1)} disabled={page >= paginas}
-                    style={{ padding: '10px 18px', borderRadius: 8, border: '1.5px solid var(--gray-200)', background: 'var(--white)', fontWeight: 600, fontSize: 14, cursor: page >= paginas ? 'not-allowed' : 'pointer', color: page >= paginas ? 'var(--gray-300)' : 'var(--black)' }}>
-                    Siguiente →
+                    className="store-action">
+                    Siguiente
                   </button>
                 </div>
               )}

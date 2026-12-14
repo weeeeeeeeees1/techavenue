@@ -68,18 +68,18 @@ export default function EstadoPedidoPage() {
           <label style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--gray-600)', display: 'block', marginBottom: 10 }}>
             Numero de orden
           </label>
-          <div style={{ display: 'flex', gap: 10 }}>
+          <div className="store-search">
             <input
               value={numero}
               onChange={e => setNumero(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && buscar()}
               placeholder="TA-20260525-0001"
-              style={{ flex: 1, padding: '14px 18px', fontSize: 15, border: '1.5px solid var(--gray-200)', borderRadius: 6, fontFamily: 'var(--font-body)', outline: 'none', letterSpacing: '0.04em', color: 'var(--black)' }}
+              style={{ minWidth: 0, flex: 1, padding: '14px 18px', fontSize: 15, border: '1.5px solid var(--gray-200)', borderRadius: 6, fontFamily: 'var(--font-body)', outline: 'none', letterSpacing: '0.04em', color: 'var(--black)' }}
             />
             <button
               onClick={buscar}
               disabled={cargando}
-              style={{ background: cargando ? 'var(--gray-400)' : 'var(--black)', color: '#fff', border: 'none', borderRadius: 6, padding: '14px 28px', fontWeight: 600, fontSize: 14, cursor: cargando ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap', fontFamily: 'var(--font-body)', transition: 'background 0.15s' }}
+              className="store-action"
             >
               {cargando ? 'Buscando...' : 'Buscar'}
             </button>
@@ -205,9 +205,9 @@ export default function EstadoPedidoPage() {
               <a
                 href={`https://wa.me/50663409795?text=Hola, tengo una consulta sobre mi pedido ${pedido.numero_orden}`}
                 target="_blank" rel="noreferrer"
-                style={{ background: '#25D366', color: '#fff', padding: '12px 22px', borderRadius: 6, fontWeight: 600, fontSize: 14, textDecoration: 'none', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 8 }}
+                className="store-action"
               >
-                <svg width="16" height="16" viewBox="0 0 32 32" fill="white"><path d="M16 0C7.163 0 0 7.163 0 16c0 2.824.738 5.47 2.031 7.772L0 32l8.469-2.219A15.93 15.93 0 0 0 16 32c8.837 0 16-7.163 16-16S24.837 0 16 0zm8.32 22.72c-.347.977-2.025 1.867-2.773 1.936-.748.07-1.469.36-4.96-1.036-4.208-1.666-6.896-5.936-7.104-6.208-.208-.272-1.664-2.213-1.664-4.224 0-2.01 1.053-3.002 1.427-3.413.373-.41.813-.513 1.083-.513.27 0 .54.003.776.014.25.012.585-.095.916.699.347.824 1.179 2.84 1.283 3.047.104.207.174.45.035.726-.139.275-.208.446-.416.687-.207.24-.437.537-.624.721-.208.204-.424.424-.183.833.241.41 1.072 1.765 2.302 2.86 1.582 1.41 2.914 1.848 3.323 2.057.41.208.649.174.89-.104.24-.277.997-1.162 1.264-1.56.267-.4.534-.333.9-.2.366.133 2.338 1.102 2.738 1.302.4.2.665.3.765.467.1.167.1.958-.247 1.91z"/></svg>
+                <svg width="16" height="16" viewBox="0 0 32 32" fill="currentColor"><path d="M16 0C7.163 0 0 7.163 0 16c0 2.824.738 5.47 2.031 7.772L0 32l8.469-2.219A15.93 15.93 0 0 0 16 32c8.837 0 16-7.163 16-16S24.837 0 16 0zm8.32 22.72c-.347.977-2.025 1.867-2.773 1.936-.748.07-1.469.36-4.96-1.036-4.208-1.666-6.896-5.936-7.104-6.208-.208-.272-1.664-2.213-1.664-4.224 0-2.01 1.053-3.002 1.427-3.413.373-.41.813-.513 1.083-.513.27 0 .54.003.776.014.25.012.585-.095.916.699.347.824 1.179 2.84 1.283 3.047.104.207.174.45.035.726-.139.275-.208.446-.416.687-.207.24-.437.537-.624.721-.208.204-.424.424-.183.833.241.41 1.072 1.765 2.302 2.86 1.582 1.41 2.914 1.848 3.323 2.057.41.208.649.174.89-.104.24-.277.997-1.162 1.264-1.56.267-.4.534-.333.9-.2.366.133 2.338 1.102 2.738 1.302.4.2.665.3.765.467.1.167.1.958-.247 1.91z"/></svg>
                 Contactar por WhatsApp
               </a>
             </div>

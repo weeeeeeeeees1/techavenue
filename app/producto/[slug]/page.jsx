@@ -179,8 +179,8 @@ export default async function ProductoPage({ params }) {
 
           <AgregarAlCarrito producto={producto} />
 
-          <Link href="/carrito" style={{ display: 'block', width: '100%', padding: '13px 24px', background: 'transparent', color: 'var(--black)', border: '1.5px solid var(--gray-200)', borderRadius: 8, fontWeight: 600, fontSize: 15, textDecoration: 'none', textAlign: 'center', boxSizing: 'border-box', transition: 'border-color 0.15s' }}>
-            Ver carrito →
+          <Link href="/carrito" className="store-action full">
+            Ver carrito
           </Link>
 
           <a

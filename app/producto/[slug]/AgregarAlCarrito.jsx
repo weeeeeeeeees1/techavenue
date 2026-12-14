@@ -21,21 +21,9 @@ export default function AgregarAlCarrito({ producto }) {
     <button
       onClick={handleAgregar}
       disabled={producto.stock === 0 || agregado}
-      style={{
-        display: 'block',
-        width: '100%',
-        padding: '14px 24px',
-        background: agregado ? '#16A34A' : producto.stock === 0 ? 'var(--gray-200)' : 'var(--black)',
-        color: producto.stock === 0 ? 'var(--gray-400)' : 'var(--white)',
-        border: 'none',
-        borderRadius: 8,
-        fontFamily: 'var(--font-body)',
-        fontWeight: 700,
-        fontSize: 15,
-        cursor: producto.stock === 0 || agregado ? 'not-allowed' : 'pointer',
-        transition: 'background 0.2s',
-        marginBottom: 12,
-      }}
+      className="store-action full"
+      data-added={agregado}
+      style={{ marginBottom: 12 }}
     >
       {agregado ? '+ Agregado al carrito' : producto.stock === 0 ? 'Agotado' : 'Agregar al carrito'}
     </button>

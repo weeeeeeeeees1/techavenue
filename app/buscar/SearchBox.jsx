@@ -13,7 +13,7 @@ export default function SearchBox({ query = '' }) {
   }
 
   return (
-    <div style={{ display: 'flex', gap: 10, maxWidth: 640 }}>
+    <div className="store-search" style={{ maxWidth: 640 }}>
       <div style={{ position: 'relative', flex: 1 }}>
         <svg style={{ position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)', color: 'var(--gray-400)', pointerEvents: 'none' }}
           width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -38,13 +38,9 @@ export default function SearchBox({ query = '' }) {
       </div>
       <button
         onClick={buscar}
-        style={{
-          background: 'var(--black)', color: '#fff', border: 'none',
-          borderRadius: 8, padding: '0 24px', fontWeight: 600, fontSize: 14,
-          cursor: 'pointer', fontFamily: 'var(--font-body)', whiteSpace: 'nowrap',
-        }}
+        className="store-action"
       >
-        Buscar →
+        Buscar
       </button>
     </div>
   )
