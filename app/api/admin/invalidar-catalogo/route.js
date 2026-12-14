@@ -31,7 +31,7 @@ export async function POST(request) {
     return Response.json({
       ok: false,
       error: err.message,
-      mensaje: `No se pudo conectar a Divia (${err.message}). El caché fue marcado como vencido — el próximo intento (admin o cron) lo reintentará.`,
+      mensaje: 'No se pudo completar la actualización. Revisá el catálogo antes de reintentar.',
     }, { status: 502 })
   }
 }

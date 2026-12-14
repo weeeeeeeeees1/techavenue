@@ -21,14 +21,15 @@ export function CartProvider({ children }) {
   }, [])
 
   useEffect(() => {
-    localStorage.setItem('carrito', JSON.stringify(items))
+    try { localStorage.setItem('carrito', JSON.stringify(items)) } catch { /* Carrito en memoria */ }
   }, [items])
 
   const agregar = (producto) => {
     setItems(prev => {
       const existe = prev.find(p => p.id === producto.id)
+      if (producto.stock <= 0 || (existe && existe.cantidad >= producto.stock)) return prev
       if (existe) {
-        return prev.map(p => p.id === producto.id ? { ...p, cantidad: p.cantidad + 1 } : p)
+        return prev.map(p => p.id === producto.id ? { ...p, stock: producto.stock, cantidad: p.cantidad + 1 } : p)
       }
       return [...prev, { ...producto, cantidad: 1 }]
     })
@@ -37,9 +38,18 @@ export function CartProvider({ children }) {
   const eliminar = (id) => setItems(prev => prev.filter(p => p.id !== id))
 
   const cambiarCantidad = (id, delta) => {
-    setItems(prev => prev.map(p =>
-      p.id === id ? { ...p, cantidad: Math.max(1, p.cantidad + delta) } : p
-    ))
+    setItems(prev => prev.map(p => {
+      if (p.id !== id || (delta > 0 && p.cantidad >= p.stock)) return p
+      return { ...p, cantidad: Math.max(1, p.cantidad + delta) }
+    }))
+  }
+
+  const actualizarPrecios = productos => {
+    const porId = new Map(productos.map(p => [Number(p.id), p]))
+    setItems(prev => prev.map(item => {
+      const nuevo = porId.get(Number(item.id))
+      return nuevo ? { ...item, precio: nuevo.precio, stock: nuevo.stock } : item
+    }))
   }
 
   const vaciar = () => setItems([])
@@ -48,7 +58,7 @@ export function CartProvider({ children }) {
   const cantidad = items.reduce((acc, p) => acc + p.cantidad, 0)
 
   return (
-    <CartContext.Provider value={{ items, agregar, eliminar, cambiarCantidad, vaciar, total, cantidad }}>
+    <CartContext.Provider value={{ items, agregar, eliminar, cambiarCantidad, actualizarPrecios, vaciar, total, cantidad }}>
       {children}
     </CartContext.Provider>
   )

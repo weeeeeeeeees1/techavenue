@@ -31,9 +31,11 @@ export async function POST(request) {
     // Precios y total se recalculan en el servidor contra productos_catalogo: el carrito del
     // cliente solo elige qué productos y cuántas unidades, nunca el precio (el campo "precio"
     // que manda el navegador se puede manipular desde DevTools). El cobro sale de esto.
-    const recalculo = await recalcularPedido(productos)
+    const recalculo = await recalcularPedido(productos, body.total)
     if (!recalculo.ok) {
-      return Response.json({ success: false, error: recalculo.error }, { status: 400 })
+      return Response.json({
+        success: false, error: recalculo.error, actualizados: recalculo.actualizados,
+      }, { status: recalculo.actualizados ? 409 : 400 })
     }
     const { productos: productosReales, total } = recalculo
 
@@ -60,7 +62,7 @@ export async function POST(request) {
     })
 
     if (supabaseError) {
-      console.error('SUPABASE ERROR:', supabaseError)
+      console.error('ONVO: fallo al guardar', supabaseError.code)
       return Response.json({ success: false, error: 'No se pudo procesar el pedido. Intenta de nuevo.' }, { status: 500 })
     }
 
@@ -75,17 +77,22 @@ export async function POST(request) {
           description: p.nombre.slice(0, 200),
         })),
         customerEmail: correo,
-        redirectUrl: `${origin}/orden-confirmada?orden=${numeroOrden}&email=${encodeURIComponent(correo)}`,
+        redirectUrl: `${origin}/orden-confirmada?orden=${numeroOrden}`,
         cancelUrl: `${origin}/checkout?onvo_cancelado=1`,
         metadata: { numeroOrden },
       })
-    } catch (onvoError) {
-      console.error('ONVO ERROR:', onvoError)
-      await supabase.from('pedidos').delete().eq('numero_orden', numeroOrden)
-      return Response.json({ success: false, error: 'No pudimos iniciar el pago con tarjeta. Intenta de nuevo.' }, { status: 502 })
+    } catch {
+      // Un fallo de transporte no prueba que el proveedor haya rechazado la sesión.
+      console.error('ONVO: no se pudo confirmar la sesión de pago', numeroOrden)
     }
-
-    return Response.json({ success: true, url: sesion.url })
+    if (!sesion?.url) {
+      return Response.json({
+        success: false,
+        numeroOrden,
+        error: 'No se pudo confirmar el enlace de pago. Consultá la orden ' + numeroOrden + ' antes de volver a pagar.',
+      }, { status: 502 })
+    }
+    return Response.json({ success: true, numeroOrden, url: sesion.url })
   } catch (error) {
     console.error(error)
     return Response.json({ success: false, error: 'Error al procesar el pedido' }, { status: 500 })

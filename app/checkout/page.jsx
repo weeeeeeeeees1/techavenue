@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCarrito } from '../../context/CartContext'
 
@@ -32,7 +33,7 @@ function CardBrands() {
 
 export default function CheckoutPage() {
   const router = useRouter()
-  const { items, vaciar } = useCarrito()
+  const { items, vaciar, actualizarPrecios } = useCarrito()
   const [form, setForm] = useState({
     nombre: '', apellido: '', provincia: '', canton: '',
     direccion: '', telefono: '', correo: '', notas: ''
@@ -86,33 +87,29 @@ export default function CheckoutPage() {
     setCargando(true)
     setError(null)
     try {
-      if (metodoPago === 'onvo') {
-        const res = await fetch('/api/pagos/onvo/crear-sesion', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...form, productos: items, total })
-        })
-        const data = await res.json()
-        if (data.success) {
-          window.location.href = data.url
-          return
-        }
-        setError(data.error || 'Hubo un error al iniciar el pago. Intentá de nuevo.')
+      const tarjeta = metodoPago === 'onvo'
+      const res = await fetch(tarjeta ? '/api/pagos/onvo/crear-sesion' : '/api/pedidos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...form, productos: items, total, envio }),
+      })
+      const data = await res.json()
+      if (!res.ok || !data.success) {
+        if (res.status === 409 && data.actualizados) actualizarPrecios(data.actualizados)
+        setError(data.error || 'No se pudo procesar el pedido. Intentá de nuevo.')
         return
       }
 
-      const res = await fetch('/api/pedidos', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, productos: items, total, envio })
-      })
-      const data = await res.json()
-      if (data.success) {
-        vaciar()
-        router.push('/orden-confirmada?orden=' + data.numeroOrden + '&total=' + total + '&nombre=' + form.nombre)
-      } else {
-        setError('Hubo un error al procesar tu pedido. Intentá de nuevo.')
+      // La confirmación consulta el pedido guardado. No envía importes ni nombres en la URL.
+      try {
+        sessionStorage.setItem('pedido:' + data.numeroOrden, form.correo)
+      } catch { /* El comprador puede volver a ingresar su correo. */ }
+      if (tarjeta) {
+        window.location.assign(data.url)
+        return
       }
+      vaciar()
+      router.push('/orden-confirmada?orden=' + encodeURIComponent(data.numeroOrden))
     } catch {
       setError('Hubo un error al procesar tu pedido. Intentá de nuevo.')
     } finally {
@@ -124,7 +121,7 @@ export default function CheckoutPage() {
     <div style={{ maxWidth: 520, margin: '0 auto', padding: '80px 32px', textAlign: 'center' }}>
       <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 32, color: 'var(--black)', marginBottom: 12 }}>Tu carrito está vacío</h1>
       <p style={{ color: 'var(--gray-600)', fontSize: 15, marginBottom: 28 }}>Agregá productos antes de proceder al checkout.</p>
-      <a href="/" className="store-action">Ver productos</a>
+      <Link href="/productos" className="store-action">Ver productos</Link>
     </div>
   )
 
@@ -202,11 +199,6 @@ export default function CheckoutPage() {
             </div>
           )}
 
-          {error && (
-            <div style={{ background: '#FEE2E2', border: '1px solid #FCA5A5', borderRadius: 6, padding: '10px 14px', fontSize: 13, color: '#DC2626', marginTop: 16 }}>
-              {error}
-            </div>
-          )}
         </div>
 
         <div>
@@ -279,6 +271,11 @@ export default function CheckoutPage() {
             </div>
           )}
 
+          {error && (
+            <div role="alert" style={{ background: '#FEE2E2', border: '1px solid #FCA5A5', borderRadius: 6, padding: '10px 14px', fontSize: 13, color: '#991B1B', marginBottom: 16 }}>
+              {error}
+            </div>
+          )}
           <button onClick={handleSubmit} disabled={cargando} className="store-action full">
             {cargando ? 'Procesando...' : metodoPago === 'onvo' ? 'Ir a pagar' : 'Confirmar pedido'}
           </button>
