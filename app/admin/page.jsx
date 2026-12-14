@@ -1,5 +1,6 @@
 'use client'
-import { useState, useEffect, useMemo, Fragment } from 'react'
+import { solicitarAdmin } from './solicitar.mjs'
+import { useState, useEffect, useMemo, useRef, useCallback, Fragment } from 'react'
 
 const ESTADOS = [
   { value: 'pendiente_pago',  label: 'Pendiente de pago' },
@@ -35,13 +36,76 @@ const METODO_PAGO = {
 }
 
 export default function AdminPage() {
+  const [token, setToken] = useState('')
+  const [input, setInput] = useState('')
+  const [errorAuth, setErrorAuth] = useState('')
+  const [entrando, setEntrando] = useState(false)
+
+  const salir = useCallback((expirada = false) => {
+    setToken('')
+    setInput('')
+    setErrorAuth(expirada ? 'La sesión venció. Volvé a ingresar.' : '')
+  }, [])
+
+  const login = async () => {
+    if (entrando || !input) return
+    setEntrando(true)
+    setErrorAuth('')
+    try {
+      const data = await solicitarAdmin('auth/login', { method: 'POST', body: { password: input } })
+      if (!data.token) throw new Error()
+      setInput('')
+      setToken(data.token)
+    } catch (error) {
+      if (error.status === 401) return setErrorAuth('Contraseña incorrecta')
+      if (error.status === 429) return setErrorAuth('Demasiados intentos. Intentá más tarde.')
+      setErrorAuth('No se pudo iniciar sesión. Intentá de nuevo.')
+    } finally {
+      setEntrando(false)
+    }
+  }
+
+  if (token) return <Panel token={token} salir={salir} />
+  return (
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--black)' }}>
+      <div style={{ background: '#fff', borderRadius: 14, padding: '48px 40px', width: 360, boxShadow: '0 32px 80px rgba(0,0,0,0.5)' }}>
+        <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 26, marginBottom: 4 }}>
+          Tech<em style={{ color: '#1E3A8A' }}>Avenue</em>
+        </div>
+        <div style={{ fontSize: 13, color: 'var(--gray-400)', marginBottom: 36 }}>Panel de administración</div>
+        <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--gray-600)', marginBottom: 6 }}>
+          Contraseña
+        </div>
+        <input
+          type="password" aria-label="Contraseña"
+          placeholder="••••••••••••"
+          value={input}
+          onChange={e => setInput(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && login()}
+          style={{
+            width: '100%', padding: '11px 14px', fontSize: 14, boxSizing: 'border-box',
+            border: `1.5px solid ${errorAuth ? '#FCA5A5' : 'var(--gray-200)'}`,
+            borderRadius: 8, outline: 'none', fontFamily: 'var(--font-body)', marginBottom: 10,
+          }}
+        />
+        {errorAuth && (
+          <div role="alert" style={{ fontSize: 13, color: '#DC2626', marginBottom: 10, fontWeight: 500 }}>{errorAuth}</div>
+        )}
+        <button
+          onClick={login}
+          disabled={entrando}
+          style={{ width: '100%', background: 'var(--black)', color: '#fff', border: 'none', borderRadius: 8, padding: '12px', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'var(--font-body)' }}
+        >
+          Ingresar
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function Panel({ token, salir }) {
   const [pedidos, setPedidos]                     = useState([])
   const [cargando, setCargando]                   = useState(true)
-  const [guardando, setGuardando]                 = useState(null)
-  const [autenticado, setAutenticado]             = useState(false)
-  const [token, setToken]                         = useState('')
-  const [input, setInput]                         = useState('')
-  const [errorAuth, setErrorAuth]                 = useState(false)
   const [filtro, setFiltro]                       = useState('todos')
   const [busqueda, setBusqueda]                   = useState('')
   const [expandido, setExpandido]                 = useState(null)
@@ -58,152 +122,104 @@ export default function AdminPage() {
   const [invalidando, setInvalidando]             = useState(false)
   const [mensajeCache, setMensajeCache]           = useState(null)
 
-  const authHeaders = (extra = {}) => ({
-    'Content-Type': 'application/json',
-    'Authorization': `Bearer ${token}`,
-    ...extra,
-  })
+  const [guardando, setGuardando] = useState(false)
+  const [errorGuardar, setErrorGuardar] = useState('')
+  const [fallos, setFallos] = useState({})
+  const [revision, setRevision] = useState(0)
+  const sesion = useRef(null)
 
-  const login = async () => {
-    const res = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password: input }),
+  const solicitar = useCallback((ruta, method, body) => {
+    const controller = sesion.current
+    return solicitarAdmin(ruta, {
+      method, body, token, sesion: controller.signal,
+      alVencer: () => {
+        controller.abort()
+        salir(true)
+      },
     })
-    if (res.ok) {
-      const { token: t } = await res.json()
-      setToken(t)
-      setAutenticado(true)
-    } else {
-      setErrorAuth(true)
-      setTimeout(() => setErrorAuth(false), 2000)
-    }
-  }
+  }, [token, salir])
 
   useEffect(() => {
-    if (!autenticado) return
-    fetch('/api/admin/pedidos', { headers: authHeaders() })
-      .then(r => r.json())
-      .then(d => { setPedidos(d.pedidos || []); setCargando(false) })
-    fetch('/api/destacados')
-      .then(r => r.json())
-      .then(d => { setDestacados(d.lista || []); setCargandoDestacados(false) })
-    fetch('/api/promociones')
-      .then(r => r.json())
-      .then(d => { setPromociones(d.lista || []); setCargandoPromos(false) })
-    fetch('/api/novedades')
-      .then(r => r.json())
-      .then(d => { setNovedades(d.lista || []); setCargandoNovedades(false) })
-  }, [autenticado])
+    const controller = new AbortController()
+    sesion.current = controller
+    return () => controller.abort()
+  }, [])
 
-  const cambiarEstado = async (id, estado) => {
-    setGuardando(id + '-estado')
-    await fetch('/api/admin/actualizar-estado', {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({ id, estado }),
-    })
-    setPedidos(prev => prev.map(p => p.id === id ? { ...p, estado } : p))
-    setGuardando(null)
+  useEffect(() => {
+    let activo = true
+    async function cargar(nombre, setLista, setCargando) {
+      try {
+        const pedidos = nombre === 'pedidos'
+        const data = await solicitar(pedidos ? 'admin/pedidos' : nombre)
+        const lista = pedidos ? data.pedidos : data.lista
+        if (!Array.isArray(lista)) throw new Error()
+        if (activo) setLista(lista)
+      } catch {
+        if (activo) setFallos(prev => ({ ...prev, [nombre]: true }))
+      } finally {
+        if (activo) setCargando(false)
+      }
+    }
+    cargar('pedidos', setPedidos, setCargando)
+    cargar('destacados', setDestacados, setCargandoDestacados)
+    cargar('promociones', setPromociones, setCargandoPromos)
+    cargar('novedades', setNovedades, setCargandoNovedades)
+    return () => { activo = false }
+  }, [solicitar, revision])
+
+  const recargar = () => {
+    setFallos({})
+    setErrorGuardar('')
+    setCargando(true)
+    setCargandoDestacados(true)
+    setCargandoPromos(true)
+    setCargandoNovedades(true)
+    setRevision(n => n + 1)
   }
 
-  const toggleGarantia = async (id, valor) => {
-    setGuardando(id + '-garantia')
-    await fetch('/api/admin/actualizar-estado', {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({ id, en_garantia: valor }),
-    })
-    setPedidos(prev => prev.map(p => p.id === id ? { ...p, en_garantia: valor } : p))
-    setGuardando(null)
-  }
-
-  const toggleArchivado = async (id, valor) => {
-    setGuardando(id + '-archivado')
-    await fetch('/api/admin/actualizar-estado', {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({ id, archivado: valor }),
-    })
-    setPedidos(prev => prev.map(p => p.id === id ? { ...p, archivado: valor } : p))
-    setGuardando(null)
-  }
-
-  const agregarDestacado = async () => {
-    if (!skuInput.trim()) return
-    await fetch('/api/destacados', {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({ sku: skuInput.trim() }),
-    })
-    setDestacados(prev => [...prev, { sku: skuInput.trim() }])
-    setSkuInput('')
-  }
-
-  const eliminarDestacado = async (id) => {
-    await fetch('/api/destacados', {
-      method: 'DELETE',
-      headers: authHeaders(),
-      body: JSON.stringify({ id }),
-    })
-    setDestacados(prev => prev.filter(d => d.id !== id))
-  }
-
-  const agregarPromocion = async () => {
-    if (!skuPromoInput.trim()) return
-    const res = await fetch('/api/promociones', {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({ sku: skuPromoInput.trim() }),
-    })
-    const data = await res.json()
-    if (data.success) {
-      setPromociones(prev => [...prev, { id: Date.now(), sku: skuPromoInput.trim() }])
-      setSkuPromoInput('')
+  const guardar = async (ruta, method, body, aplicar) => {
+    if (guardando) return
+    setGuardando(true)
+    setErrorGuardar('')
+    try {
+      const data = await solicitar(ruta, method, body)
+      if (data.success !== true) throw new Error()
+      aplicar(data)
+    } catch {
+      setErrorGuardar('No se pudo confirmar el cambio. Recargá los datos antes de volver a intentarlo.')
+    } finally {
+      setGuardando(false)
     }
   }
 
-  const eliminarPromocion = async (id) => {
-    await fetch('/api/promociones', {
-      method: 'DELETE',
-      headers: authHeaders(),
-      body: JSON.stringify({ id }),
+  const actualizar = (id, cambios) => guardar('admin/actualizar-estado', 'POST', { id, ...cambios }, ({ pedido }) => {
+    if (pedido?.id !== id) throw new Error()
+    setPedidos(prev => prev.map(p => p.id === id ? { ...p, ...pedido } : p))
+  })
+  const cambiarEstado = (id, estado) => actualizar(id, { estado })
+  const toggleGarantia = (id, en_garantia) => actualizar(id, { en_garantia })
+  const toggleArchivado = (id, archivado) => actualizar(id, { archivado })
+
+  const agregar = (ruta, texto, setLista, limpiar) => {
+    const sku = texto.trim()
+    if (!sku) return
+    return guardar(ruta, 'POST', { sku }, ({ item }) => {
+      if (item?.id == null || !item.sku) throw new Error()
+      setLista(prev => [...prev, item])
+      limpiar('')
     })
-    setPromociones(prev => prev.filter(d => d.id !== id))
   }
 
-  const agregarNovedad = async () => {
-    if (!skuNovedadInput.trim()) return
-    const res = await fetch('/api/novedades', {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({ sku: skuNovedadInput.trim() }),
-    })
-    const data = await res.json()
-    if (data.success) {
-      setNovedades(prev => [...prev, { id: Date.now(), sku: skuNovedadInput.trim() }])
-      setSkuNovedadInput('')
-    }
-  }
-
-  const eliminarNovedad = async (id) => {
-    await fetch('/api/novedades', {
-      method: 'DELETE',
-      headers: authHeaders(),
-      body: JSON.stringify({ id }),
-    })
-    setNovedades(prev => prev.filter(d => d.id !== id))
-  }
+  const eliminar = (ruta, id, setLista) => guardar(ruta, 'DELETE', { id }, ({ item }) => {
+    if (item?.id !== id) throw new Error()
+    setLista(prev => prev.filter(d => d.id !== id))
+  })
 
   const invalidarCatalogo = async () => {
     setInvalidando(true)
     setMensajeCache(null)
     try {
-      const res = await fetch('/api/admin/invalidar-catalogo', {
-        method: 'POST',
-        headers: authHeaders(),
-      })
-      const data = await res.json()
+      const data = await solicitar('admin/invalidar-catalogo', 'POST')
       if (data.ok) {
         const hora = data.actualizado_en ? new Date(data.actualizado_en).toLocaleTimeString('es-CR') : ''
         setMensajeCache({ tipo: 'ok', texto: `${data.mensaje}${hora ? ` (${hora})` : ''}` })
@@ -211,7 +227,7 @@ export default function AdminPage() {
         setMensajeCache({ tipo: 'error', texto: data.mensaje || data.error })
       }
     } catch {
-      setMensajeCache({ tipo: 'error', texto: 'Error de conexión' })
+      setMensajeCache({ tipo: 'error', texto: 'No se pudo confirmar la actualización. Revisá el catálogo antes de reintentar.' })
     } finally {
       setInvalidando(false)
     }
@@ -252,41 +268,6 @@ export default function AdminPage() {
   const totalIngresos = pedidos
     .filter(p => !p.archivado)
     .reduce((acc, p) => acc + (p.total || 0), 0)
-
-  if (!autenticado) return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--black)' }}>
-      <div style={{ background: '#fff', borderRadius: 14, padding: '48px 40px', width: 360, boxShadow: '0 32px 80px rgba(0,0,0,0.5)' }}>
-        <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 26, marginBottom: 4 }}>
-          Tech<em style={{ color: '#1E3A8A' }}>Avenue</em>
-        </div>
-        <div style={{ fontSize: 13, color: 'var(--gray-400)', marginBottom: 36 }}>Panel de administración</div>
-        <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--gray-600)', marginBottom: 6 }}>
-          Contraseña
-        </div>
-        <input
-          type="password"
-          placeholder="••••••••••••"
-          value={input}
-          onChange={e => setInput(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && login()}
-          style={{
-            width: '100%', padding: '11px 14px', fontSize: 14, boxSizing: 'border-box',
-            border: `1.5px solid ${errorAuth ? '#FCA5A5' : 'var(--gray-200)'}`,
-            borderRadius: 8, outline: 'none', fontFamily: 'var(--font-body)', marginBottom: 10,
-          }}
-        />
-        {errorAuth && (
-          <div style={{ fontSize: 13, color: '#DC2626', marginBottom: 10, fontWeight: 500 }}>Contraseña incorrecta</div>
-        )}
-        <button
-          onClick={login}
-          style={{ width: '100%', background: 'var(--black)', color: '#fff', border: 'none', borderRadius: 8, padding: '12px', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'var(--font-body)' }}
-        >
-          Ingresar
-        </button>
-      </div>
-    </div>
-  )
 
   if (cargando) return (
     <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gray-400)', fontSize: 14 }}>
@@ -344,7 +325,7 @@ export default function AdminPage() {
             Zoho Mail
           </a>
           <button
-            onClick={() => { setAutenticado(false); setInput('') }}
+            onClick={() => salir()}
             style={{ background: 'transparent', color: 'var(--gray-400)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 7, padding: '7px 14px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'var(--font-body)' }}
           >
             Salir
@@ -354,7 +335,14 @@ export default function AdminPage() {
 
       <div style={{ maxWidth: 1400, margin: '0 auto', padding: '28px 32px 64px' }}>
 
-        {seccion === 'pedidos' && (
+        {(fallos[seccion] || errorGuardar) && (
+          <div role="alert" style={{ padding: 16, marginBottom: 18, background: '#FEE2E2', color: '#991B1B', borderRadius: 8 }}>
+            {fallos[seccion] ? 'No se pudieron cargar los datos de esta sección.' : errorGuardar}
+            <button className="store-action" disabled={guardando} onClick={recargar} style={{ marginLeft: 12 }}>Recargar datos</button>
+          </div>
+        )}
+
+        {!fallos.pedidos && seccion === 'pedidos' && (
           <>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 14, marginBottom: 24 }}>
               {[
@@ -448,7 +436,7 @@ export default function AdminPage() {
                               <td style={{ padding: '14px' }} onClick={e => e.stopPropagation()}>
                                 <select
                                   value={p.estado}
-                                  disabled={guardando === p.id + '-estado'}
+                                  disabled={guardando}
                                   onChange={e => cambiarEstado(p.id, e.target.value)}
                                   style={{ padding: '5px 8px', borderRadius: 6, fontSize: 12, cursor: 'pointer', border: `1.5px solid ${badge.color}`, background: badge.bg, color: badge.color, fontWeight: 700, fontFamily: 'var(--font-body)' }}
                                 >
@@ -458,7 +446,7 @@ export default function AdminPage() {
                               <td style={{ padding: '14px' }} onClick={e => e.stopPropagation()}>
                                 <button
                                   onClick={() => toggleGarantia(p.id, !p.en_garantia)}
-                                  disabled={guardando === p.id + '-garantia'}
+                                  disabled={guardando}
                                   style={{ padding: '5px 10px', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: 'none', background: p.en_garantia ? '#FEF3C7' : '#F3F4F6', color: p.en_garantia ? '#B45309' : 'var(--gray-400)', whiteSpace: 'nowrap' }}
                                 >
                                   {p.en_garantia ? 'Activa' : 'Sin garantía'}
@@ -467,7 +455,7 @@ export default function AdminPage() {
                               <td style={{ padding: '14px 16px 14px 8px' }} onClick={e => e.stopPropagation()}>
                                 <button
                                   onClick={() => toggleArchivado(p.id, !p.archivado)}
-                                  disabled={guardando === p.id + '-archivado'}
+                                  disabled={guardando}
                                   style={{ padding: '5px 10px', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: 'none', background: p.archivado ? '#F0FDF4' : '#F3F4F6', color: p.archivado ? '#16A34A' : 'var(--gray-400)' }}
                                 >
                                   {p.archivado ? 'Restaurar' : 'Archivar'}
@@ -486,7 +474,7 @@ export default function AdminPage() {
                                         <div style={{ fontWeight: 600 }}>{p.nombre} {p.apellido}</div>
                                         <div>{p.direccion}</div>
                                         <div>{p.canton}, {p.provincia}</div>
-                                        {p.notas && <div style={{ color: 'var(--gray-600)', marginTop: 6, fontStyle: 'italic', fontSize: 12 }}>"{p.notas}"</div>}
+                                        {p.notas && <div style={{ color: 'var(--gray-600)', marginTop: 6, fontStyle: 'italic', fontSize: 12 }}>“{p.notas}”</div>}
                                       </div>
                                     </div>
 
@@ -540,42 +528,45 @@ export default function AdminPage() {
           </>
         )}
 
-        {seccion === 'destacados' && (
+        {!fallos.destacados && seccion === 'destacados' && (
           <ColeccionAdmin
             titulo="Productos destacados"
             descripcion="Aparecen en el slideshow del home y en /destacados."
             skuInput={skuInput}
             setSkuInput={setSkuInput}
-            onAgregar={agregarDestacado}
+            guardando={guardando}
+            onAgregar={() => agregar('destacados', skuInput, setDestacados, setSkuInput)}
             cargando={cargandoDestacados}
             lista={destacados}
-            onEliminar={eliminarDestacado}
+            onEliminar={id => eliminar('destacados', id, setDestacados)}
           />
         )}
 
-        {seccion === 'promociones' && (
+        {!fallos.promociones && seccion === 'promociones' && (
           <ColeccionAdmin
             titulo="Promociones"
             descripcion="Los productos en /promociones. Usá SKUs de productos en oferta."
             skuInput={skuPromoInput}
             setSkuInput={setSkuPromoInput}
-            onAgregar={agregarPromocion}
+            guardando={guardando}
+            onAgregar={() => agregar('promociones', skuPromoInput, setPromociones, setSkuPromoInput)}
             cargando={cargandoPromos}
             lista={promociones}
-            onEliminar={eliminarPromocion}
+            onEliminar={id => eliminar('promociones', id, setPromociones)}
           />
         )}
 
-        {seccion === 'novedades' && (
+        {!fallos.novedades && seccion === 'novedades' && (
           <ColeccionAdmin
             titulo="Novedades"
             descripcion="Los productos que aparecen en /novedades como recién llegados."
             skuInput={skuNovedadInput}
             setSkuInput={setSkuNovedadInput}
-            onAgregar={agregarNovedad}
+            guardando={guardando}
+            onAgregar={() => agregar('novedades', skuNovedadInput, setNovedades, setSkuNovedadInput)}
             cargando={cargandoNovedades}
             lista={novedades}
-            onEliminar={eliminarNovedad}
+            onEliminar={id => eliminar('novedades', id, setNovedades)}
           />
         )}
 
@@ -637,7 +628,7 @@ export default function AdminPage() {
   )
 }
 
-function ColeccionAdmin({ titulo, descripcion, skuInput, setSkuInput, onAgregar, cargando, lista, onEliminar }) {
+function ColeccionAdmin({ titulo, descripcion, skuInput, setSkuInput, onAgregar, guardando, cargando, lista, onEliminar }) {
   return (
     <div style={{ background: '#fff', borderRadius: 12, border: '1px solid #E5E7EB', padding: '32px', maxWidth: 560 }}>
       <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--black)', marginBottom: 4 }}>{titulo}</div>
@@ -645,6 +636,7 @@ function ColeccionAdmin({ titulo, descripcion, skuInput, setSkuInput, onAgregar,
 
       <div style={{ display: 'flex', gap: 10, marginBottom: 24 }}>
         <input
+          disabled={guardando || cargando}
           value={skuInput}
           onChange={e => setSkuInput(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && onAgregar()}
@@ -652,6 +644,7 @@ function ColeccionAdmin({ titulo, descripcion, skuInput, setSkuInput, onAgregar,
           style={{ flex: 1, padding: '10px 14px', fontSize: 14, border: '1.5px solid #E5E7EB', borderRadius: 8, outline: 'none', fontFamily: 'var(--font-body)' }}
         />
         <button
+          disabled={guardando || cargando || !skuInput.trim()}
           onClick={onAgregar}
           style={{ background: 'var(--black)', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 22px', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'var(--font-body)' }}
         >
@@ -674,6 +667,7 @@ function ColeccionAdmin({ titulo, descripcion, skuInput, setSkuInput, onAgregar,
                 <span style={{ fontSize: 14, fontWeight: 600, color: '#1E3A8A' }}>SKU: {d.sku}</span>
               </div>
               <button
+                disabled={guardando}
                 onClick={() => onEliminar(d.id)}
                 style={{ fontSize: 12, color: '#DC2626', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600 }}
               >

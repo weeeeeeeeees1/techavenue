@@ -24,12 +24,15 @@ export async function POST(request) {
     if (Object.keys(camposPermitidos).length === 0) {
       return Response.json({ success: false, error: 'Sin campos válidos' }, { status: 400 })
     }
-    const { error } = await supabase
+    const { data: pedido, error } = await supabase
       .from('pedidos')
       .update(camposPermitidos)
       .eq('id', id)
+      .select('id, estado, archivado, en_garantia')
+      .maybeSingle()
     if (error) { console.error('actualizar-estado DB:', error.message); return Response.json({ success: false, error: 'No se pudo actualizar el pedido.' }, { status: 500 }) }
-    return Response.json({ success: true })
+    if (!pedido) return Response.json({ success: false, error: 'Pedido no encontrado.' }, { status: 404 })
+    return Response.json({ success: true, pedido })
   } catch (error) {
     console.error('actualizar-estado:', error)
     return Response.json({ success: false, error: 'Error en la solicitud.' }, { status: 500 })
