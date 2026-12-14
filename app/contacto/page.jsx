@@ -115,8 +115,8 @@ export default function ContactoPage() {
         <p style={{ fontSize: 15, color: 'var(--gray-600)', lineHeight: 1.8, marginBottom: 20 }}>
           ¿Tenés un problema con un producto? Contactanos por WhatsApp con tu número de orden y te asistimos en el proceso de garantía.
         </p>
-        <Link href="/garantias" style={{ fontSize: 14, fontWeight: 600, color: '#1E3A8A', textDecoration: 'none' }}>
-          Ver política de garantía →
+        <Link href="/garantias" className="store-action">
+          Ver política de garantía
         </Link>
       </div>
 

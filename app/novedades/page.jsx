@@ -33,7 +33,7 @@ export default async function NovedadesPage() {
         <div style={{ textAlign: 'center', padding: '80px 0', color: 'var(--gray-400)' }}>
           <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--black)', marginBottom: 8 }}>Novedades próximamente</div>
           <div style={{ fontSize: 14 }}>Estamos trayendo nuevos productos. Volvé pronto.</div>
-          <Link href="/productos" style={{ display: 'inline-block', marginTop: 24, background: 'var(--black)', color: '#fff', padding: '10px 24px', borderRadius: 8, fontSize: 14, fontWeight: 600, textDecoration: 'none' }}>
+          <Link href="/productos" className="store-action" style={{ marginTop: 24 }}>
             Ver catálogo completo
           </Link>
         </div>

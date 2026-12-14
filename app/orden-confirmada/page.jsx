@@ -71,8 +71,8 @@ function ConfirmacionTarjeta({ orden, email }) {
       )}
 
       <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
-        <a href={`https://wa.me/50663409795?text=${encodeURIComponent('Hola, tengo una consulta sobre mi pedido ' + orden)}`} target="_blank" rel="noreferrer" style={{ background: '#25D366', color: '#fff', padding: '12px 20px', borderRadius: 6, textDecoration: 'none', fontWeight: 600, fontSize: 13 }}>Contactar por WhatsApp</a>
-        <Link href="/" style={{ background: 'var(--black)', color: '#fff', padding: '12px 20px', borderRadius: 6, textDecoration: 'none', fontWeight: 600, fontSize: 13 }}>Seguir comprando</Link>
+        <a href={`https://wa.me/50663409795?text=${encodeURIComponent('Hola, tengo una consulta sobre mi pedido ' + orden)}`} target="_blank" rel="noreferrer" className="store-action">Contactar por WhatsApp</a>
+        <Link href="/" className="store-action">Seguir comprando</Link>
       </div>
     </div>
   )
@@ -145,8 +145,8 @@ function ConfirmacionContent() {
       </div>
 
       <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
-        <a href={'https://wa.me/50663409795?text=' + encodeURIComponent(mensajeWA)} target="_blank" rel="noreferrer" style={{ background: '#25D366', color: '#fff', padding: '12px 20px', borderRadius: 6, textDecoration: 'none', fontWeight: 600, fontSize: 13 }}>Enviar comprobante por WhatsApp</a>
-        <Link href="/" style={{ background: 'var(--black)', color: '#fff', padding: '12px 20px', borderRadius: 6, textDecoration: 'none', fontWeight: 600, fontSize: 13 }}>Seguir comprando</Link>
+        <a href={'https://wa.me/50663409795?text=' + encodeURIComponent(mensajeWA)} target="_blank" rel="noreferrer" className="store-action">Enviar comprobante por WhatsApp</a>
+        <Link href="/" className="store-action">Seguir comprando</Link>
       </div>
     </div>
   )

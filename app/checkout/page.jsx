@@ -124,7 +124,7 @@ export default function CheckoutPage() {
     <div style={{ maxWidth: 520, margin: '0 auto', padding: '80px 32px', textAlign: 'center' }}>
       <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 32, color: 'var(--black)', marginBottom: 12 }}>Tu carrito está vacío</h1>
       <p style={{ color: 'var(--gray-600)', fontSize: 15, marginBottom: 28 }}>Agregá productos antes de proceder al checkout.</p>
-      <a href="/" style={{ background: 'var(--black)', color: '#fff', padding: '13px 28px', borderRadius: 5, textDecoration: 'none', fontWeight: 600, fontSize: 14 }}>Ver productos →</a>
+      <a href="/" className="store-action">Ver productos</a>
     </div>
   )
 
@@ -279,8 +279,8 @@ export default function CheckoutPage() {
             </div>
           )}
 
-          <button onClick={handleSubmit} disabled={cargando} style={{ width: '100%', background: cargando ? 'var(--gray-400)' : 'var(--black)', color: '#fff', border: 'none', borderRadius: 6, padding: '14px', fontWeight: 600, fontSize: 15, cursor: cargando ? 'not-allowed' : 'pointer', fontFamily: 'var(--font-body)', transition: 'background 0.15s' }}>
-            {cargando ? 'Procesando...' : metodoPago === 'onvo' ? 'Ir a pagar →' : 'Confirmar pedido →'}
+          <button onClick={handleSubmit} disabled={cargando} className="store-action full">
+            {cargando ? 'Procesando...' : metodoPago === 'onvo' ? 'Ir a pagar' : 'Confirmar pedido'}
           </button>
 
           <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 12, color: 'var(--gray-400)' }}>
