@@ -1,3 +1,4 @@
+import { referenciaCheckout, conflictoCheckout } from '@/lib/reservas.mjs'
 export const dynamic = 'force-dynamic'
 
 import { createClient } from '@supabase/supabase-js'
@@ -45,7 +46,12 @@ export async function POST(request) {
       process.env.SUPABASE_SECRET_KEY
     )
 
+    const reserva = referenciaCheckout(body.intento)
+    if (!reserva) {
+      return Response.json({ success: false, error: 'Recargá la página para continuar con el pedido.' }, { status: 400 })
+    }
     const { error: supabaseError } = await supabase.from('pedidos').insert({
+      ...reserva,
       numero_orden: numeroOrden,
       nombre,
       apellido,
@@ -61,6 +67,8 @@ export async function POST(request) {
       estado: 'pendiente_pago',
     })
 
+    const conflicto = conflictoCheckout(supabaseError)
+    if (conflicto) return conflicto
     if (supabaseError) {
       console.error('ONVO: fallo al guardar', supabaseError.code)
       return Response.json({ success: false, error: 'No se pudo procesar el pedido. Intenta de nuevo.' }, { status: 500 })
@@ -79,7 +87,7 @@ export async function POST(request) {
         customerEmail: correo,
         redirectUrl: `${origin}/orden-confirmada?orden=${numeroOrden}`,
         cancelUrl: `${origin}/checkout?onvo_cancelado=1`,
-        metadata: { numeroOrden },
+        metadata: { numeroOrden, reserva: reserva.reserva_ref },
       })
     } catch {
       // Un fallo de transporte no prueba que el proveedor haya rechazado la sesión.

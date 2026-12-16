@@ -30,6 +30,9 @@ export async function POST(request) {
       .eq('id', id)
       .select('id, estado, archivado, en_garantia')
       .maybeSingle()
+    if (error?.code === 'PT409') {
+      return Response.json({ success: false, error: 'El pago requiere conciliación con ONVO.' }, { status: 409 })
+    }
     if (error) { console.error('actualizar-estado DB:', error.message); return Response.json({ success: false, error: 'No se pudo actualizar el pedido.' }, { status: 500 }) }
     if (!pedido) return Response.json({ success: false, error: 'Pedido no encontrado.' }, { status: 404 })
     return Response.json({ success: true, pedido })

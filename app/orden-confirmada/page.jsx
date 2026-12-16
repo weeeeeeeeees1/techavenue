@@ -38,6 +38,16 @@ function ConsultarPedido({ orden, emailAnterior }) {
         const { pedido } = await res.json()
         if (controller.signal.aborted) return
         const estado = estadoConfirmacion(pedido)
+        if (estado === 'pagado') {
+          try {
+            const key = 'intento:' + orden
+            const saved = JSON.parse(sessionStorage.getItem(key))
+            if (saved && sessionStorage.getItem(saved.clave) === saved.intento) {
+              sessionStorage.removeItem(saved.clave)
+            }
+            sessionStorage.removeItem(key)
+          } catch { /* La confirmación no depende del almacenamiento local. */ }
+        }
         if (estado === 'pendiente' && ++intentos < 10) {
           timer = setTimeout(buscar, 2000)
           return
