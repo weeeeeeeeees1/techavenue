@@ -1,3 +1,4 @@
+import { alertaPago } from '@/lib/alertasPago.mjs'
 import { recuperarCheckout, enlaceSeguro } from '@/lib/recuperacion.mjs'
 import { referenciaCheckout, conflictoCheckout } from '@/lib/reservas.mjs'
 export const dynamic = 'force-dynamic'
@@ -108,6 +109,7 @@ export async function POST(request) {
       }
     }
     if (!disponible) {
+      await alertaPago('enlace_no_confirmado', numeroOrden)
       return Response.json({
         success: false,
         numeroOrden,
