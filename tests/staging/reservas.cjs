@@ -16,6 +16,7 @@ async function run() {
       insert into productos_catalogo values (1,1,10),(2,1,10);
     `)
     await db.exec(fs.readFileSync('supabase/staging/checkout.sql','utf8'))
+    await db.exec(fs.readFileSync('supabase/staging/recovery.sql','utf8'))
     await db.exec('set role service_role')
     const insert = (id, product, price = 10, total = 10) =>
       db.query("insert into pedidos values ($1,'pendiente_pago','onvo',$2,$3,gen_random_uuid(),null,gen_random_uuid())",
@@ -28,6 +29,13 @@ async function run() {
     ), {code:'PT409'})
     assert.equal((await db.query('select * from reservas_checkout')).rows.length,0)
     await insert('A',1)
+    const save = "insert into enlaces_checkout select reserva_ref, 'https://checkout.onvopay.com/test' from pedidos"
+    await db.exec(save)
+    await assert.rejects(db.exec(save), {code:'23505'})
+    await assert.rejects(db.exec('delete from enlaces_checkout'), {code:'42501'})
+    await db.exec('reset role; set role anon')
+    await assert.rejects(db.exec('select * from enlaces_checkout'), {code:'42501'})
+    await db.exec('reset role; set role service_role')
     await db.exec('update productos_catalogo set stock=1')
     await assert.rejects(insert('B',1), {code:'PT409'})
     await insert('B',2)

@@ -93,8 +93,9 @@ export default function CheckoutPage() {
       const clave = 'checkout:' + JSON.stringify(lineas)
       let intento
       try {
-        intento = sessionStorage.getItem(clave) || crypto.randomUUID()
-        sessionStorage.setItem(clave, intento)
+        const candidato = sessionStorage.getItem(clave) || crypto.randomUUID()
+        sessionStorage.setItem(clave, candidato)
+        intento = candidato
       } catch { /* El servidor exige un intento solo si hay reservas. */ }
       const res = await fetch(tarjeta ? '/api/pagos/onvo/crear-sesion' : '/api/pedidos', {
         method: 'POST',
@@ -114,14 +115,14 @@ export default function CheckoutPage() {
         else if (intento) sessionStorage.setItem('intento:' + data.numeroOrden, JSON.stringify({ clave, intento }))
         sessionStorage.setItem('pedido:' + data.numeroOrden, form.correo)
       } catch { /* El comprador puede volver a ingresar su correo. */ }
-      if (tarjeta) {
+      if (tarjeta && !data.confirmado) {
         window.location.assign(data.url)
         return
       }
       vaciar()
       router.push('/orden-confirmada?orden=' + encodeURIComponent(data.numeroOrden))
     } catch {
-      setError('Hubo un error al procesar tu pedido. Intentá de nuevo.')
+      setError('No pudimos confirmar el pedido. Si ya pagaste, consultá con la tienda. Si no, volvé a intentar en esta pestaña con los mismos datos.')
     } finally {
       setCargando(false)
     }
@@ -205,7 +206,7 @@ export default function CheckoutPage() {
 
           {pagoCancelado && (
             <div style={{ background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 6, padding: '10px 14px', fontSize: 13, color: '#92400E', marginTop: 16 }}>
-              Cancelaste el pago con tarjeta. Tu carrito sigue intacto, podés intentar de nuevo o elegir transferencia bancaria.
+              Saliste del pago con tarjeta. Para retomarlo, elegí tarjeta y usá los mismos datos. Si ya pagaste, consultá con la tienda.
             </div>
           )}
 
