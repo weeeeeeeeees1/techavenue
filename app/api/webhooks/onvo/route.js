@@ -1,3 +1,4 @@
+import { alertaPago } from '@/lib/alertasPago.mjs'
 import { firmaValida, coincidePago } from '@/lib/reservas.mjs'
 export const dynamic = 'force-dynamic'
 
@@ -25,6 +26,7 @@ export async function POST(request) {
     const data = signed ? body.data?.object : body.data
     const numeroOrden = data?.metadata?.numeroOrden
     if (typeof numeroOrden !== 'string' || !numeroOrden) {
+      await alertaPago('sin_referencia')
       if (signed) return Response.json({ error: 'Falta la referencia' }, { status: 422 })
       console.error('ONVO WEBHOOK: checkout-session.succeeded sin metadata.numeroOrden')
       return Response.json({ recibido: true })
@@ -42,17 +44,20 @@ export async function POST(request) {
       .single()
 
     if (buscarError || !pedido) {
-      console.error('ONVO WEBHOOK: no se pudo consultar el pedido')
+      await alertaPago('consulta_fallida')
       return Response.json({ error: 'Pedido no disponible' }, { status: 503 })
     }
 
     // Idempotente: si ya se procesó (webhook duplicado/reintento de ONVO), no reenviar correos.
     if (pedido.metodo_pago !== 'onvo' || pedido.estado !== 'pendiente_pago') {
+      if (pedido.reserva_ref && (!signed || pedido.onvo_sesion !== data.id || !coincidePago(pedido, data))) {
+        await alertaPago('pago_inesperado', pedido.numero_orden)
+      }
       return Response.json({ recibido: true })
     }
 
     if (pedido.reserva_ref && (!signed || !coincidePago(pedido, data))) {
-      console.error('ONVO: revisar conciliación', pedido.numero_orden)
+      await alertaPago('datos_inconsistentes', pedido.numero_orden)
       return Response.json({ error: 'Pago sin conciliar' }, { status: 409 })
     }
 
@@ -69,7 +74,7 @@ export async function POST(request) {
       .maybeSingle()
 
     if (actualizarError) {
-      console.error('ONVO WEBHOOK: error actualizando estado', actualizarError.code)
+      await alertaPago('actualizacion_fallida', pedido.numero_orden)
       return Response.json({ error: 'Error al actualizar el pedido' }, { status: 500 })
     }
 
