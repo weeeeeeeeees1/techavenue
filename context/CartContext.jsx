@@ -2,25 +2,31 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 
 const CartContext = createContext()
+const loadingCart = []
 
 export function CartProvider({ children }) {
-  const [items, setItems] = useState([])
+  const [items, setItems] = useState(loadingCart)
 
   useEffect(() => {
+    let initial = []
     try {
       const guardado = localStorage.getItem('carrito')
       if (guardado) {
         const parsed = JSON.parse(guardado)
-        if (Array.isArray(parsed)) setItems(parsed)
+        if (Array.isArray(parsed)) initial = parsed
       }
     } catch {
       // localStorage corrupto o JSON inválido: no debe tumbar toda la app.
       // Descartamos el carrito guardado y seguimos con uno vacío.
       try { localStorage.removeItem('carrito') } catch {}
     }
+    // Read browser storage after hydration, before allowing persistence.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setItems(initial)
   }, [])
 
   useEffect(() => {
+    if (items === loadingCart) return
     try { localStorage.setItem('carrito', JSON.stringify(items)) } catch { /* Carrito en memoria */ }
   }, [items])
 
