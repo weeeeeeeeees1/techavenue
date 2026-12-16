@@ -88,10 +88,18 @@ export default function CheckoutPage() {
     setError(null)
     try {
       const tarjeta = metodoPago === 'onvo'
+      // Keep the same attempt on a lost response, even across a reload.
+      const lineas = items.map(p => [p.id, p.cantidad]).sort(([a], [b]) => a - b)
+      const clave = 'checkout:' + JSON.stringify(lineas)
+      let intento
+      try {
+        intento = sessionStorage.getItem(clave) || crypto.randomUUID()
+        sessionStorage.setItem(clave, intento)
+      } catch { /* El servidor exige un intento solo si hay reservas. */ }
       const res = await fetch(tarjeta ? '/api/pagos/onvo/crear-sesion' : '/api/pedidos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, productos: items, total, envio }),
+        body: JSON.stringify({ ...form, productos: items, total, envio, intento }),
       })
       const data = await res.json()
       if (!res.ok || !data.success) {
@@ -102,6 +110,8 @@ export default function CheckoutPage() {
 
       // La confirmación consulta el pedido guardado. No envía importes ni nombres en la URL.
       try {
+        if (!tarjeta) sessionStorage.removeItem(clave)
+        else if (intento) sessionStorage.setItem('intento:' + data.numeroOrden, JSON.stringify({ clave, intento }))
         sessionStorage.setItem('pedido:' + data.numeroOrden, form.correo)
       } catch { /* El comprador puede volver a ingresar su correo. */ }
       if (tarjeta) {

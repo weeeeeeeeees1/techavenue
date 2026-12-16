@@ -1,3 +1,4 @@
+import { firmaValida, coincidePago } from '@/lib/reservas.mjs'
 export const dynamic = 'force-dynamic'
 
 import { Resend } from 'resend'
@@ -7,21 +8,24 @@ import { construirEmailAdmin, construirEmailCliente, destinatariosAdmin } from '
 
 export async function POST(request) {
   try {
-    const secretRecibido = request.headers.get('x-webhook-secret') || ''
-    if (!process.env.ONVO_WEBHOOK_SECRET || !compararSeguro(secretRecibido, process.env.ONVO_WEBHOOK_SECRET)) {
-      return Response.json({ error: 'No autorizado' }, { status: 401 })
-    }
+    const signature = request.headers.get('x-onvo-signature')
+    const signed = signature !== null
+    const raw = signed ? Buffer.from(await request.arrayBuffer()) : null
+    const authorized = signed
+      ? firmaValida(raw, signature, process.env.ONVO_SIGNING_SECRET)
+      : process.env.ONVO_WEBHOOK_SECRET &&
+        compararSeguro(request.headers.get('x-webhook-secret') || '', process.env.ONVO_WEBHOOK_SECRET)
+    if (!authorized) return Response.json({ error: 'No autorizado' }, { status: 401 })
 
-    const body = await request.json()
-    const { type, data } = body
-
-    if (type !== 'checkout-session.succeeded') {
-      // Otros eventos (pago fallido, suscripciones, etc.) no se manejan en esta primera versión.
+    const body = signed ? JSON.parse(raw.toString('utf8')) : await request.json()
+    if (body.type !== (signed ? 'checkout_session.succeeded' : 'checkout-session.succeeded')) {
       return Response.json({ recibido: true })
     }
 
+    const data = signed ? body.data?.object : body.data
     const numeroOrden = data?.metadata?.numeroOrden
-    if (!numeroOrden) {
+    if (typeof numeroOrden !== 'string' || !numeroOrden) {
+      if (signed) return Response.json({ error: 'Falta la referencia' }, { status: 422 })
       console.error('ONVO WEBHOOK: checkout-session.succeeded sin metadata.numeroOrden')
       return Response.json({ recibido: true })
     }
@@ -47,17 +51,25 @@ export async function POST(request) {
       return Response.json({ recibido: true })
     }
 
-    const { data: actualizado, error: actualizarError } = await supabase
-      .from('pedidos')
-      .update({ estado: 'pago_verificado' })
+    if (pedido.reserva_ref && (!signed || !coincidePago(pedido, data))) {
+      console.error('ONVO: revisar conciliación', pedido.numero_orden)
+      return Response.json({ error: 'Pago sin conciliar' }, { status: 409 })
+    }
+
+    const cambios = pedido.reserva_ref
+      ? { estado: 'pago_verificado', onvo_sesion: data.id }
+      : { estado: 'pago_verificado' }
+    let query = supabase.from('pedidos').update(cambios)
       .eq('numero_orden', numeroOrden)
       .eq('metodo_pago', 'onvo')
       .eq('estado', 'pendiente_pago')
+    if (pedido.reserva_ref) query = query.eq('reserva_ref', pedido.reserva_ref)
+    const { data: actualizado, error: actualizarError } = await query
       .select('numero_orden')
       .maybeSingle()
 
     if (actualizarError) {
-      console.error('ONVO WEBHOOK: error actualizando estado', actualizarError)
+      console.error('ONVO WEBHOOK: error actualizando estado', actualizarError.code)
       return Response.json({ error: 'Error al actualizar el pedido' }, { status: 500 })
     }
 

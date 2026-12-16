@@ -1,3 +1,4 @@
+import { referenciaCheckout, conflictoCheckout } from '@/lib/reservas.mjs'
 export const dynamic = 'force-dynamic'
 
 import { Resend } from 'resend'
@@ -44,7 +45,12 @@ export async function POST(request) {
       process.env.SUPABASE_SECRET_KEY
     )
 
+    const reserva = referenciaCheckout(body.intento)
+    if (!reserva) {
+      return Response.json({ success: false, error: 'Recargá la página para continuar con el pedido.' }, { status: 400 })
+    }
     const { error: supabaseError } = await supabase.from('pedidos').insert({
+      ...reserva,
       numero_orden: numeroOrden,
       nombre,
       apellido,
@@ -60,6 +66,8 @@ export async function POST(request) {
       estado: 'recibido',
     })
 
+    const conflicto = conflictoCheckout(supabaseError)
+    if (conflicto) return conflicto
     if (supabaseError) {
       console.error('PEDIDOS: fallo al guardar', supabaseError.code)
       return Response.json({ success: false, error: 'No se pudo procesar el pedido. Intenta de nuevo.' }, { status: 500 })
