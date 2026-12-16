@@ -17,6 +17,13 @@ async function run() {
     `)
     await db.exec(fs.readFileSync('supabase/staging/checkout.sql','utf8'))
     await db.exec(fs.readFileSync('supabase/staging/recovery.sql','utf8'))
+    const preflight = fs.readFileSync('supabase/staging/preflight.sql','utf8')
+    await assert.rejects(db.exec(preflight), /RLS disabled/)
+    await db.exec('alter table pedidos enable row level security; alter table productos_catalogo enable row level security')
+    await db.exec('grant select(url) on enlaces_checkout to anon')
+    await assert.rejects(db.exec(preflight), /Review grants/)
+    await db.exec('revoke select(url) on enlaces_checkout from anon')
+    await db.exec(preflight)
     await db.exec('set role service_role')
     const insert = (id, product, price = 10, total = 10) =>
       db.query("insert into pedidos values ($1,'pendiente_pago','onvo',$2,$3,gen_random_uuid(),null,gen_random_uuid())",
