@@ -1,3 +1,4 @@
+import { recuperarCheckout } from '@/lib/recuperacion.mjs'
 import { referenciaCheckout, conflictoCheckout } from '@/lib/reservas.mjs'
 export const dynamic = 'force-dynamic'
 
@@ -27,6 +28,18 @@ export async function POST(request) {
       return Response.json({ success: false, error: 'Ya se enviaron varios pedidos a este correo. Intenta más tarde.' }, { status: 429 })
     }
 
+    const supabase = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL,
+      process.env.SUPABASE_SECRET_KEY
+    )
+
+    const reserva = referenciaCheckout(body.intento)
+    if (!reserva) {
+      return Response.json({ success: false, error: 'Recargá la página para continuar con el pedido.' }, { status: 400 })
+    }
+    const anterior = await recuperarCheckout(supabase, reserva.checkout_intento, body, metodoPago)
+    if (anterior) return anterior
+
     // Precios y total se recalculan en el servidor contra productos_catalogo; nunca se confía
     // en el "precio"/"total" que manda el navegador (manipulable). Esto también es lo que se
     // muestra en el correo con los datos de transferencia, así que el monto siempre es el real.
@@ -40,15 +53,6 @@ export async function POST(request) {
 
     const numeroOrden = generarNumeroOrden()
 
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL,
-      process.env.SUPABASE_SECRET_KEY
-    )
-
-    const reserva = referenciaCheckout(body.intento)
-    if (!reserva) {
-      return Response.json({ success: false, error: 'Recargá la página para continuar con el pedido.' }, { status: 400 })
-    }
     const { error: supabaseError } = await supabase.from('pedidos').insert({
       ...reserva,
       numero_orden: numeroOrden,

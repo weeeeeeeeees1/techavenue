@@ -1,3 +1,4 @@
+import { recuperarCheckout, enlaceSeguro } from '@/lib/recuperacion.mjs'
 import { referenciaCheckout, conflictoCheckout } from '@/lib/reservas.mjs'
 export const dynamic = 'force-dynamic'
 
@@ -29,6 +30,18 @@ export async function POST(request) {
       return Response.json({ success: false, error: 'Ya se enviaron varios pedidos a este correo. Intenta más tarde.' }, { status: 429 })
     }
 
+    const supabase = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL,
+      process.env.SUPABASE_SECRET_KEY
+    )
+
+    const reserva = referenciaCheckout(body.intento)
+    if (!reserva) {
+      return Response.json({ success: false, error: 'Recargá la página para continuar con el pedido.' }, { status: 400 })
+    }
+    const anterior = await recuperarCheckout(supabase, reserva.checkout_intento, body, 'onvo')
+    if (anterior) return anterior
+
     // Precios y total se recalculan en el servidor contra productos_catalogo: el carrito del
     // cliente solo elige qué productos y cuántas unidades, nunca el precio (el campo "precio"
     // que manda el navegador se puede manipular desde DevTools). El cobro sale de esto.
@@ -41,15 +54,6 @@ export async function POST(request) {
     const { productos: productosReales, total } = recalculo
 
     const numeroOrden = generarNumeroOrden()
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL,
-      process.env.SUPABASE_SECRET_KEY
-    )
-
-    const reserva = referenciaCheckout(body.intento)
-    if (!reserva) {
-      return Response.json({ success: false, error: 'Recargá la página para continuar con el pedido.' }, { status: 400 })
-    }
     const { error: supabaseError } = await supabase.from('pedidos').insert({
       ...reserva,
       numero_orden: numeroOrden,
@@ -93,14 +97,24 @@ export async function POST(request) {
       // Un fallo de transporte no prueba que el proveedor haya rechazado la sesión.
       console.error('ONVO: no se pudo confirmar la sesión de pago', numeroOrden)
     }
-    if (!sesion?.url) {
+    let disponible = Boolean(sesion?.url)
+    if (reserva.reserva_ref && disponible) {
+      disponible = enlaceSeguro(sesion.url)
+      if (disponible) {
+        const { error } = await supabase.from('enlaces_checkout').insert({
+          referencia: reserva.reserva_ref, url: sesion.url,
+        })
+        disponible = !error
+      }
+    }
+    if (!disponible) {
       return Response.json({
         success: false,
         numeroOrden,
         error: 'No se pudo confirmar el enlace de pago. Consultá la orden ' + numeroOrden + ' antes de volver a pagar.',
       }, { status: 502 })
     }
-    return Response.json({ success: true, numeroOrden, url: sesion.url })
+    return Response.json({ success: true, numeroOrden, url: sesion.url }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
     console.error(error)
     return Response.json({ success: false, error: 'Error al procesar el pedido' }, { status: 500 })
